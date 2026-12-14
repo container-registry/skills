@@ -1,0 +1,37 @@
+# Minimal values for the 8gcr Harbor chart with an external PostgreSQL.
+# Derived from the chart README ("Basic Installation") and values.yaml.
+# Replace every example.com name. Create these Secrets before installing:
+#   harbor-admin  key HARBOR_ADMIN_PASSWORD
+#   harbor-db     key POSTGRESQL_PASSWORD
+#   harbor-tls    type kubernetes.io/tls, unless cert-manager creates it
+
+externalURL: https://harbor.example.com
+
+existingSecretAdminPassword: harbor-admin
+
+database:
+  host: postgres.example.com
+  username: harbor
+  database: registry
+  sslmode: require
+  existingSecret: harbor-db
+
+ingress:
+  enabled: true
+  autoGenCert: false   # harbor-tls comes from you or cert-manager, not from the chart
+  className: ""   # set the IngressClass of the cluster
+  hosts:
+    - host: harbor.example.com
+      paths:
+        - path: /
+          pathType: Prefix
+  tls:
+    - secretName: harbor-tls
+      hosts:
+        - harbor.example.com
+
+# Without this the registry stores images in an emptyDir.
+registry:
+  persistence:
+    enabled: true
+    size: 10Gi

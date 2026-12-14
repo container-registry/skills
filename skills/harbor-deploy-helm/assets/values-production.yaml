@@ -1,0 +1,85 @@
+# HA values for the 8gcr Harbor chart: external PostgreSQL, S3 storage,
+# autoscaling with PodDisruptionBudgets, ingress TLS from cert-manager.
+# Derived from the chart README ("Production Setup with High Availability",
+# "S3 Storage Backend"), with the passwords moved into Secrets.
+# Replace every example.com name, the bucket and the issuer. Create first:
+#   harbor-admin  key HARBOR_ADMIN_PASSWORD
+#   harbor-db     key POSTGRESQL_PASSWORD
+#   harbor-s3     keys REGISTRY_STORAGE_S3_ACCESSKEY, REGISTRY_STORAGE_S3_SECRETKEY
+
+externalURL: https://harbor.example.com
+
+existingSecretAdminPassword: harbor-admin
+
+database:
+  host: postgres.example.com
+  username: harbor
+  database: registry
+  sslmode: require
+  existingSecret: harbor-db
+
+core:
+  pdb:
+    enabled: true
+    minAvailable: 1
+  autoscaling:
+    enabled: true
+    minReplicas: 2
+    maxReplicas: 10
+    targetCPUUtilizationPercentage: 70
+  resources:
+    requests:
+      cpu: 200m
+      memory: 512Mi
+    limits:
+      memory: 1Gi
+
+portal:
+  pdb:
+    enabled: true
+    minAvailable: 1
+  autoscaling:
+    enabled: true
+    minReplicas: 2
+    maxReplicas: 6
+    targetCPUUtilizationPercentage: 70
+
+registry:
+  pdb:
+    enabled: true
+    minAvailable: 1
+  autoscaling:
+    enabled: true
+    minReplicas: 2
+    maxReplicas: 8
+    targetCPUUtilizationPercentage: 70
+  config:
+    storage:
+      s3:
+        region: us-east-1
+        bucket: my-harbor-bucket
+  storageCredentials:
+    s3:
+      existingSecret: harbor-s3
+  persistence:
+    enabled: false   # images live in the bucket
+
+ingress:
+  enabled: true
+  autoGenCert: false   # cert-manager issues harbor-tls
+  className: nginx
+  annotations:
+    cert-manager.io/cluster-issuer: letsencrypt-prod
+  hosts:
+    - host: harbor.example.com
+      paths:
+        - path: /
+          pathType: Prefix
+  tls:
+    - secretName: harbor-tls
+      hosts:
+        - harbor.example.com
+
+valkey:
+  enabled: true
+  architecture: standalone
