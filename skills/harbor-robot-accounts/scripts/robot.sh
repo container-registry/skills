@@ -44,6 +44,9 @@
 #                     passed to curl over stdin, never printed
 #   HARBOR_CACERT     optional. PEM file with the CA of a private TLS endpoint
 #   HARBOR_INSECURE   optional. 1 skips TLS verification (test instances only)
+#   HARBOR_ALLOW_HTTP optional. 1 allows an http:// HARBOR_URL. Credentials
+#                     and robot secrets then travel unencrypted (local test
+#                     instances only)
 #
 # Needs: bash, curl, jq.
 #
@@ -51,14 +54,15 @@
 #   status "ok"            exit 0. Fields: action, and robot, robots or
 #                          permissions. After create and refresh also
 #                          secret_file, or secret with --print-secret
-#   status "http_error"    exit 1. Harbor answered 4xx or 5xx. Fields:
+#   status "http_error"    exit 1. Harbor answered 3xx, 4xx or 5xx. Fields:
 #                          http_status, errors, request_id
 #   status "usage_error"   exit 2. Bad arguments. Nothing was sent
 #   status "config_error"  exit 2. Missing environment or tool. Nothing was sent
 #   status "network_error" exit 3. curl could not complete the request
 #   status "secret_error"  exit 4. The robot was created or its secret was
 #                          refreshed, but the secret could not be stored.
-#                          Run refresh again to get a new one
+#                          The output carries the robot id. Run refresh with
+#                          it to get a new secret
 #
 # The secret of a robot is shown by Harbor once and cannot be read again.
 
@@ -66,7 +70,7 @@ set -euo pipefail
 set +x
 umask 077
 
-usage() { sed -n '3,63p' "$0" | sed 's/^# \{0,1\}//'; }
+usage() { sed -n '3,67p' "$0" | sed 's/^# \{0,1\}//'; }
 
 fail() {
   # fail STATUS EXIT MESSAGE
@@ -114,7 +118,15 @@ while [ $# -gt 0 ]; do
     --print-secret) print_secret=1; shift ;;
     --yes) yes=1; shift ;;
     -*) fail usage_error 2 "unknown option: $1" ;;
-    *) [ -z "$id" ] || fail usage_error 2 "unexpected argument: $1"; id=$1; shift ;;
+    *)
+      case "$action" in
+        get|refresh|disable|enable|delete) ;;
+        *) fail usage_error 2 "$action takes no positional argument, got: $1" ;;
+      esac
+      [ -z "$id" ] || fail usage_error 2 "unexpected argument: $1"
+      id=$1
+      shift
+      ;;
   esac
 done
 
@@ -214,6 +226,14 @@ case "$action" in
 esac
 
 [ -n "${HARBOR_URL:-}" ] || fail config_error 2 "HARBOR_URL is not set"
+case "$HARBOR_URL" in
+  https://*) ;;
+  http://*)
+    [ "${HARBOR_ALLOW_HTTP:-0}" = 1 ] \
+      || fail config_error 2 "HARBOR_URL is http://, which would send credentials and robot secrets unencrypted. Use https://, or set HARBOR_ALLOW_HTTP=1 for a local test instance"
+    ;;
+  *) fail config_error 2 "HARBOR_URL must start with https:// or http://" ;;
+esac
 [ -n "${HARBOR_USER:-}" ] || fail config_error 2 "HARBOR_USER is not set"
 [ -n "${HARBOR_PASS:-}" ] || fail config_error 2 "HARBOR_PASS is not set"
 
@@ -242,7 +262,7 @@ call() {
   if [ "$rc" -ne 0 ]; then
     fail network_error 3 "curl failed (exit $rc): $(tr -d '\r' <"$tmp/err" | head -n 1)"
   fi
-  if [ "$code" -ge 400 ]; then
+  if [ "$code" -ge 300 ]; then
     local rid
     rid=$(tr -d '\r' <"$tmp/hdr" | awk 'tolower($1) == "x-request-id:" { v = $2 } END { print v }')
     if jq -e 'type == "object"' "$tmp/out" >/dev/null 2>&1; then cat "$tmp/out"; else printf '{}'; fi \
@@ -256,31 +276,43 @@ call() {
 
 uri() { jq -rn --arg v "$1" '$v | @uri'; }
 
-# store_secret: move .secret out of $tmp/out into the file or keep it for
-# stdout. Leaves the JSON without the secret in $tmp/safe.
+secret_fail() {
+  # The robot exists or has a new secret, and the secret was lost. Report the
+  # robot id so that refresh can be run.
+  local rid
+  rid=$(jq -r '.id // empty' "$tmp/safe" 2>/dev/null || true)
+  [ -n "$rid" ] || rid=${id:-}
+  printf '%s\n' "$1" >&2
+  jq -cn --arg a "$action" --arg m "$1" --arg i "$rid" \
+    '{status: "secret_error", action: $a, message: $m,
+      robot: {id: (if $i == "" then null else ($i | tonumber) end)}}'
+  exit 4
+}
+
+# store_secret: split the response in $tmp/out into the JSON without the
+# secret ($tmp/safe) and the secret itself, which goes to --secret-file or
+# stays in $tmp/out for --print-secret.
 store_secret() {
   jq -c 'del(.secret)' "$tmp/out" >"$tmp/safe"
   if ! jq -e '(.secret // "") | length > 0' "$tmp/out" >/dev/null 2>&1; then
-    fail secret_error 4 "Harbor returned no secret. Run: robot.sh refresh <id>"
+    secret_fail "Harbor returned no secret. Run refresh with the robot id to get one"
   fi
   if [ -n "$secret_file" ]; then
     if ! ( set -o noclobber; jq -r '.secret' "$tmp/out" >"$secret_file" ) 2>/dev/null; then
-      fail secret_error 4 "could not write $secret_file. The robot has a new secret that was not stored. Run: robot.sh refresh <id>"
+      secret_fail "could not write $secret_file. The robot has a new secret that was not stored. Run refresh with the robot id"
     fi
     chmod 600 "$secret_file"
   fi
 }
 
 emit_with_secret() {
-  # Print the result of create or refresh from $tmp/safe, adding where the
-  # secret went.
-  if [ -n "$secret_file" ]; then
-    jq -c --arg a "$action" --arg f "$secret_file" --argjson i "${id:-0}" \
-      '{status: "ok", action: $a, robot: (if $a == "refresh" then {id: $i} else . end), secret_file: $f}' "$tmp/safe"
-  else
-    jq -c --arg a "$action" --arg s "$(jq -r '.secret' "$tmp/out")" --argjson i "${id:-0}" \
-      '{status: "ok", action: $a, robot: (if $a == "refresh" then {id: $i} else . end), secret: $s}' "$tmp/safe"
-  fi
+  # Print the result of create or refresh, adding where the secret went.
+  # The secret is read from the response file inside jq, so it never appears
+  # in an argument list.
+  jq -c --arg a "$action" --arg f "$secret_file" --argjson i "${id:-0}" '
+    {status: "ok", action: $a,
+     robot: (if $a == "refresh" then {id: $i} else del(.secret) end)}
+    + (if $f == "" then {secret: .secret} else {secret_file: $f} end)' "$tmp/out"
 }
 
 flip_disable() {
@@ -327,6 +359,8 @@ case "$action" in
       pid=$(jq -r '.project_id' "$tmp/out")
       q="&q=$(uri "Level=project,ProjectID=$pid")"
     fi
+    # Read pages until a short one arrives. There is no page cap: a capped
+    # list would look complete while robots are missing from it.
     printf '[]' >"$tmp/merged"
     page=1
     while :; do
@@ -336,7 +370,6 @@ case "$action" in
       mv "$tmp/merged.new" "$tmp/merged"
       [ "$got" -ge 100 ] || break
       page=$((page + 1))
-      [ "$page" -le 100 ] || break
     done
     jq -c --arg a "$action" '{status: "ok", action: $a, count: length, robots: map(del(.secret))}' "$tmp/merged"
     ;;

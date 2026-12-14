@@ -41,7 +41,9 @@ wiring the robot into docker, podman, helm or a Kubernetes pull secret.
    system robot only when the job spans projects.
 2. Ask for admin or project admin credentials to be exported as `HARBOR_URL`,
    `HARBOR_USER` and `HARBOR_PASS` in the shell. Do not ask the user to paste
-   a password or robot secret into the chat.
+   a password or robot secret into the chat. The script refuses an `http://`
+   URL unless `HARBOR_ALLOW_HTTP=1` is set, which is for local test instances
+   only.
 3. Look at what exists: `scripts/robot.sh list` for system robots,
    `scripts/robot.sh list --project <name>` for project robots. Reuse is
    rarely right, because one secret then serves two jobs.

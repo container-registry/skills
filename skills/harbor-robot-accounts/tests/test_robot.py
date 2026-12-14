@@ -125,7 +125,8 @@ class RobotScript(unittest.TestCase):
         self.secret_file = Path(self.tmp.name) / "secret"
 
     def run_script(self, *args, env=None):
-        base = {"PATH": os.environ["PATH"], "HARBOR_URL": self.url, "HARBOR_USER": USER, "HARBOR_PASS": PASSWORD}
+        base = {"PATH": os.environ["PATH"], "HARBOR_URL": self.url, "HARBOR_ALLOW_HTTP": "1",
+                "HARBOR_USER": USER, "HARBOR_PASS": PASSWORD}
         base.update(env or {})
         base = {k: v for k, v in base.items() if v is not None}
         return subprocess.run(["bash", str(SCRIPT), *args], env=base, capture_output=True, text=True, timeout=60)
@@ -235,7 +236,40 @@ class RobotScript(unittest.TestCase):
         proc = self.run_script("create", "--name", "nosecret", "--level", "system", "--project", "team-a",
                                "--access", "repository:pull", "--duration", "1", "--secret-file", str(self.secret_file))
         self.assertEqual(proc.returncode, 4)
-        self.assertEqual(json.loads(proc.stdout)["status"], "secret_error")
+        out = json.loads(proc.stdout)
+        self.assertEqual(out["status"], "secret_error")
+        self.assertEqual(out["robot"], {"id": 5})
+
+    def test_unwritable_secret_file_reports_robot_id(self):
+        target = Path(self.tmp.name) / "readonly"
+        target.mkdir()
+        target.chmod(0o500)
+        self.addCleanup(target.chmod, 0o700)
+        proc = self.run_script("refresh", "4", "--secret-file", str(target / "secret"))
+        if os.geteuid() == 0:
+            self.skipTest("root can write anywhere")
+        self.assertEqual(proc.returncode, 4)
+        out = json.loads(proc.stdout)
+        self.assertEqual((out["status"], out["robot"]), ("secret_error", {"id": 4}))
+        self.assertNotIn(SECRET, proc.stdout + proc.stderr)
+
+    def test_plain_http_needs_opt_in(self):
+        proc = self.run_script("list", env={"HARBOR_ALLOW_HTTP": None})
+        self.assertEqual(proc.returncode, 2)
+        self.assertEqual(json.loads(proc.stdout)["status"], "config_error")
+        self.assertEqual(FakeHarbor.seen, [])
+
+    def test_positional_arguments_are_rejected_where_unused(self):
+        for args in (["list", "4"], ["permissions", "x"], self.create_args("--print-secret", "stray")):
+            proc = self.run_script(*args)
+            self.assertEqual(proc.returncode, 2, args)
+            self.assertEqual(json.loads(proc.stdout)["status"], "usage_error", args)
+        self.assertEqual(FakeHarbor.seen, [])
+
+    def test_list_has_no_page_cap(self):
+        FakeHarbor.system_robot_count = 10150
+        out = json.loads(self.run_script("list").stdout)
+        self.assertEqual(out["count"], 10150)
 
     def test_refresh(self):
         proc = self.run_script("refresh", "4", "--secret-file", str(self.secret_file))

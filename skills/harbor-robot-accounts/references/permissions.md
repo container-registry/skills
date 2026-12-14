@@ -7,7 +7,7 @@ Sources, read on 2026-12-14:
 - [Project Robot Accounts](https://container-registry.com/docs/2.16/user-manual/projects/configuration/project-robot-accounts/index.md),
   section "Robot Account Permissions".
 - `validate` in
-  [src/server/v2.0/handler/robot.go](https://github.com/container-registry/container-registry/blob/main/src/server/v2.0/handler/robot.go)
+  [src/server/v2.0/handler/robot.go](https://github.com/container-registry/container-registry/blob/f5387ea/src/server/v2.0/handler/robot.go)
   (container-registry/container-registry, commit `f5387ea`).
 - Robots created on an 8gcr 2.16.1 test instance. Rows marked "tested" were
   run there.
