@@ -52,7 +52,7 @@ and works while the registry is in read-only mode.
 
 | Answer | Meaning |
 |---|---|
-| 200 | Stored. Reaches every core replica within 5 seconds |
+| 200 | Stored. The Optional Features page gives 5 seconds for the change to reach every core replica. Where database notifications do not reach a replica, the 5 minute reload described under Runtime Settings applies |
 | 400 | Refused: the toggle is locked, or a disable guard holds it on. The docs give Model Sync as an example, which stays on while a Hugging Face registry endpoint exists |
 | 404 `feature <key> not found` | No such key in this build |
 | 422 `enabled in body is required` | The body lacks `enabled` (observed; the docs page lists this case under 400) |

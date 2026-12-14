@@ -81,7 +81,9 @@ def build(spec, source):
     writable = definitions.get("Configurations", {}).get("properties")
     if not writable:
         raise InputError("spec has no definitions.Configurations.properties")
-    readable = definitions.get("ConfigurationsResponse", {}).get("properties", {})
+    readable = definitions.get("ConfigurationsResponse", {}).get("properties")
+    if not readable:
+        raise InputError("spec has no definitions.ConfigurationsResponse.properties")
     read_only = sorted(set(readable) - set(writable))
     out = [
         "# Configuration keys",
@@ -91,7 +93,8 @@ def build(spec, source):
         f"Source: {source}",
         "",
         f"{len(writable)} keys accepted by `PUT /api/v2.0/configurations` "
-        "(definition `Configurations`). Send only the keys to change. "
+        "(definition `Configurations`). Types and descriptions are copied "
+        "from the spec as they are, mistakes included. Send only the keys to change. "
         "Write-only keys are not returned by `GET /api/v2.0/configurations`. "
         "The instance decides which keys exist: compare with "
         "`scripts/harbor-config.sh get` before relying on a row.",

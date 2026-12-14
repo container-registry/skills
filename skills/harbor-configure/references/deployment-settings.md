@@ -8,9 +8,10 @@ Sources, read on 2026-12-14:
   [Runtime Settings](https://container-registry.com/docs/2.16/administration-manual/other-system-settings/runtime-settings/index.md),
   [HTTP Security and Webhook Egress](https://container-registry.com/docs/2.16/administration-manual/other-system-settings/http-security-and-webhook-egress/index.md),
   [Browser Session and Cross-Origin Protection](https://container-registry.com/docs/2.16/administration-manual/authentication-management/browser-session-and-cross-origin-protection/index.md).
-- [Configure Harbor System Settings from the Command Line](https://goharbor.io/docs/2.14.0/install-config/configure-system-settings-cli/)
-  in the upstream docs, section "Set Configuration Items Using An Environment
-  Variable".
+- [Configure Harbor System Settings from the Command Line](https://goharbor.io/docs/2.16.0/install-config/configure-system-settings-cli/)
+  in the upstream Harbor docs, section "Set Configuration Items Using An
+  Environment Variable". The 8gcr docs name `CONFIG_OVERWRITE_JSON` and its
+  effect; this upstream page is the only one that describes its format.
 - "Custom Configuration via toEnvVars" and the `core.*` rows in the
   [chart README](https://github.com/container-registry/container-registry/blob/f5387ea/deploy/chart/README.md)
   (container-registry/container-registry, commit `f5387ea`).
@@ -26,7 +27,7 @@ map to the pages that own the details.
 | Every setting and every toggle is locked | Core runs with `CONFIG_OVERWRITE_JSON` | Edit that JSON in the deployment and restart core |
 | `PUT /configurations` with `default_project_name` answers 403 | `DEFAULT_PROJECT_NAME` is set on core | The deployment |
 | A toggle has `editable: false` and a `locked_by` | The feature's environment variable is set | The deployment |
-| The setting is not a key in `get` and not in `features` | It is a runtime setting of a component | The deployment, see the table below |
+| The setting is not a key in `get` and not in `features` | First rule out a misspelt key, a write-only key ([config-keys.md](config-keys.md) marks them) and a key this build lacks. What remains is a runtime setting of a component | The deployment, see the table below |
 
 ## Runtime settings by topic
 

@@ -54,8 +54,9 @@
 #
 # Needs: bash, curl, jq.
 #
-# Output: one JSON object on stdout, diagnostics on stderr. Values given with
-# KEY=@PATH or under --allow-missing are shown as "(hidden)".
+# Output: one JSON object on stdout, diagnostics on stderr. The value of a
+# key whose name ends in _secret or _password is shown as "(hidden)" by every
+# command, and so are values given with KEY=@PATH or under --allow-missing.
 #   status "ok"            exit 0. get: settings, locked. diff: differences,
 #                          missing. features: features. ping-*: result
 #   status "planned"       exit 0. set or feature-set without --apply.
@@ -76,7 +77,7 @@ set -euo pipefail
 set +x
 umask 077
 
-usage() { sed -n '3,73p' "$0" | sed 's/^# \{0,1\}//'; }
+usage() { sed -n '3,74p' "$0" | sed 's/^# \{0,1\}//'; }
 
 fail() {
   # fail STATUS EXIT MESSAGE
@@ -242,7 +243,9 @@ case "$action" in
       . as $cur | ($keys[0]) as $want
       | (if ($want | length) == 0 then ($cur | keys) else $want end) as $sel
       | {status: "ok", action: "get",
-         settings: ([$sel[] | select($cur[.] != null) | {key: ., value: $cur[.].value}] | from_entries),
+         settings: ([$sel[] | select($cur[.] != null)
+                     | {key: ., value: (if test("(_secret|_password)$") and $cur[.].value != "" then "(hidden)" else $cur[.].value end)}]
+                    | from_entries),
          locked: [$sel[] | select($cur[.] != null and $cur[.].editable == false)],
          not_returned: [$sel[] | select($cur[.] == null)]}' "$tmp/current"
     ;;
@@ -254,7 +257,9 @@ case "$action" in
       | {status: "ok", action: "diff",
          differences: [$want | to_entries[] | select($c[.key] != null)
                        | select(($c[.key].value | tostring) != (.value | tostring))
-                       | {key, current: $c[.key].value, wanted: .value, editable: $c[.key].editable}],
+                       | if (.key | test("(_secret|_password)$"))
+                         then {key, current: "(hidden)", wanted: "(hidden)", editable: $c[.key].editable}
+                         else {key, current: $c[.key].value, wanted: .value, editable: $c[.key].editable} end],
          same: [$want | to_entries[] | select($c[.key] != null)
                 | select(($c[.key].value | tostring) == (.value | tostring)) | .key],
          missing: [$want | keys[] | select($c[.] == null)]}' "$tmp/wanted"
@@ -287,6 +292,7 @@ case "$action" in
                     | .changes += [{key: $e.key, from: $c[$e.key].value, to: $v}]
                end
            end)
+      | .hidden += [$want | keys[] | select(test("(_secret|_password)$"))]
       | .hidden |= unique
       | .hidden as $hide
       | .changes |= map(if (.key | IN($hide[])) then .from = "(hidden)" | .to = "(hidden)" else . end)

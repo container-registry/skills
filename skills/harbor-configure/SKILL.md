@@ -64,8 +64,11 @@ References in this skill, and when to read them:
    `scripts/harbor-config.sh features` for the toggles. Run the script with
    `--help` for its commands; there is no need to read its source.
 3. Decide where the setting lives. A key in `get` is a configuration key. A
-   key in `features` is a toggle. Anything else is an environment variable or
-   chart value and belongs to the deployment, see
+   key in `features` is a toggle. A key in neither can still be a write-only
+   secret such as `oidc_client_secret`, which
+   [references/config-keys.md](references/config-keys.md) marks, or a
+   misspelling. What remains is an environment variable or chart value and
+   belongs to the deployment, see
    [references/deployment-settings.md](references/deployment-settings.md).
 4. Plan the change with `set KEY=VALUE` or `feature-set KEY true|false`.
    Without `--apply` the script sends nothing and prints the keys that would
@@ -89,10 +92,13 @@ lists what differs, and `set --file file.json` plans the change.
   nothing.** Observed on 8gcr 2.16.1. A typo passes without an error, so the
   script refuses keys the instance does not return and reads every change
   back.
-- **`GET /configurations` leaves out secrets.** `oidc_client_secret` and
-  `ldap_search_password` can be written and are never returned, so a diff
-  cannot tell whether they are set or correct. Test them with `ping-ldap`
-  or a real sign-in.
+- **`GET /configurations` leaves out most secrets.** `oidc_client_secret`
+  and `ldap_search_password` can be written and are never returned, so a diff
+  cannot tell whether they are set or correct. Test them with `ping-ldap` or
+  a real sign-in. The response does carry a `uaa_client_secret` key (empty
+  on the test instance, where UAA is unset), so treat raw
+  `GET /configurations` output as sensitive. The script masks keys ending in
+  `_secret` or `_password`.
 - **The authentication mode can only be switched while no users exist**
   besides `admin`. Accounts cannot be exported or migrated, so on an instance
   with users the switch means deleting them. Stop and put that decision to

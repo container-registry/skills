@@ -82,6 +82,10 @@ class BuildConfigKeys(unittest.TestCase):
         proc = self.run_script("-", stdin="{}")
         self.assertEqual(proc.returncode, 2)
         self.assertIn("Configurations", proc.stderr)
+        only_put = {"definitions": {"Configurations": SPEC["definitions"]["Configurations"]}}
+        proc = self.run_script("-", stdin=json.dumps(only_put))
+        self.assertEqual(proc.returncode, 2)
+        self.assertIn("ConfigurationsResponse", proc.stderr)
         proc = self.run_script("/nonexistent/swagger.json")
         self.assertEqual(proc.returncode, 2)
         self.assertNotIn("Traceback", proc.stderr)

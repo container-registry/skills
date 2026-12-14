@@ -29,6 +29,7 @@ CONFIG = {
     "token_expiration": {"value": 30, "editable": True},
     "oidc_name": {"value": "", "editable": True},
     "default_project_name": {"value": "library", "editable": False},
+    "uaa_client_secret": {"value": "fake-stored-uaa-secret", "editable": True},
 }
 FEATURES = [
     {"key": "enable_model_sync", "section": "optional", "enabled": False, "editable": True},
@@ -133,7 +134,10 @@ class HarborConfigScript(unittest.TestCase):
         base.update(env or {})
         base = {k: v for k, v in base.items() if v is not None}
         proc = subprocess.run(["bash", str(SCRIPT), *args], env=base, capture_output=True, text=True, timeout=60)
-        self.assertNotIn(PASSWORD, proc.stdout + proc.stderr)
+        for text in (proc.stdout, proc.stderr):
+            self.assertNotIn(PASSWORD, text)
+            # stdout is JSON, where the quote and backslash of PASSWORD are escaped
+            self.assertNotIn(json.dumps(PASSWORD)[1:-1], text)
         return proc
 
     def writes(self):
@@ -226,6 +230,21 @@ class HarborConfigScript(unittest.TestCase):
         self.assertEqual(out["status"], "applied")
         self.assertEqual(out["not_readable"], ["oidc_client_secret"])
         self.assertEqual(self.writes()[0]["body"], {"oidc_name": "main", "oidc_client_secret": CLIENT_SECRET})
+
+    def test_secret_like_keys_are_hidden_everywhere(self):
+        stored = "fake-stored-uaa-secret"
+        proc = self.run_script("get")
+        self.assertNotIn(stored, proc.stdout)
+        self.assertEqual(json.loads(proc.stdout)["settings"]["uaa_client_secret"], "(hidden)")
+        wanted = self.dir / "want.json"
+        wanted.write_text(json.dumps({"uaa_client_secret": "fake-new-uaa-secret"}))
+        proc = self.run_script("diff", str(wanted))
+        self.assertNotIn("fake-", proc.stdout)
+        self.assertEqual(json.loads(proc.stdout)["differences"][0]["wanted"], "(hidden)")
+        proc = self.run_script("set", "uaa_client_secret=fake-new-uaa-secret", "--apply")
+        self.assertNotIn("fake-", proc.stdout + proc.stderr)
+        self.assertEqual(json.loads(proc.stdout)["status"], "applied")
+        self.assertEqual(self.writes()[0]["body"], {"uaa_client_secret": "fake-new-uaa-secret"})
 
     def test_set_from_file_merges_with_arguments(self):
         wanted = self.dir / "want.json"
