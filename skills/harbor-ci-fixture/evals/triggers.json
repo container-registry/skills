@@ -1,0 +1,4 @@
+[
+  {"query": "test the CI of container-registry/skills with a placeholder skill", "should_trigger": true},
+  {"query": "set a project quota in Harbor", "should_trigger": false}
+]

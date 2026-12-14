@@ -61,6 +61,7 @@ Agents load a skill when a request matches its description. Each row links to th
 
 | Skill | Useful for |
 |-------|------------|
+| [harbor-ci-fixture](skills/harbor-ci-fixture/SKILL.md) | Exercise the repository checks with a placeholder skill for Harbor and Container Registry |
 
 <!-- skills:end -->
 
