@@ -4,7 +4,7 @@ Sources, read on 2026-12-14:
 
 - [Project Robot Accounts](https://container-registry.com/docs/2.16/user-manual/projects/configuration/project-robot-accounts/index.md),
   section "Name and Secret".
-- [Create Project Robot Accounts](https://goharbor.io/docs/2.14.0/working-with-projects/project-configuration/create-robot-accounts/)
+- [Create Project Robot Accounts](https://goharbor.io/docs/2.16.0/working-with-projects/project-configuration/create-robot-accounts/)
   in the upstream Harbor docs, section "Authenticate with a Project Robot
   Account".
 - Logins on an 8gcr 2.16.1 test instance with podman and Helm 4. The docker
