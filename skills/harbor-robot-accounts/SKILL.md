@@ -127,8 +127,8 @@ secret file is, what was tested, and what was not.
 
 - harbor-workload-identity-federation: federated robots that log in with an
   OIDC token and have no secret.
-- harbor-api: other API calls, pagination and the `q` syntax.
-- harbor-configure: `robot_name_prefix` and `robot_token_duration`.
+- [harbor-api](../harbor-api/SKILL.md): other API calls, pagination and the `q` syntax.
+- [harbor-configure](../harbor-configure/SKILL.md): `robot_name_prefix` and `robot_token_duration`.
 
 ## Skill feedback
 
