@@ -2,7 +2,11 @@
 
 Each recipe names its operationId, so the parameters can be checked in the
 spec. All of them use `scripts/harbor-api.sh` with `HARBOR_URL`, `HARBOR_USER`
-and `HARBOR_PASS` exported. `S` stands for the path of that script.
+and `HARBOR_PASS` exported. Set `S` to the path of that script first:
+
+```bash
+S=scripts/harbor-api.sh      # relative to the skill directory
+```
 
 Validation state, 2026-12-14, against an 8gcr 2.16.1 test instance: every
 recipe was run as written except "Start a scan", which needs a registered
@@ -14,13 +18,15 @@ only.
 `getSystemInfo`, `getHealth`, `getCurrentUserInfo`.
 
 ```bash
-$S --anonymous /systeminfo        # harbor_version needs credentials, auth_mode does not
+$S --anonymous /systeminfo        # .data.auth_mode
 $S --anonymous /health            # .data.status is "healthy" when every component is
-$S /users/current                 # .data.username, .data.sysadmin_flag
+$S /users/current                 # users only: .data.username, .data.sysadmin_flag
+$S /systeminfo                    # with credentials: .data.harbor_version
 ```
 
 Anonymous `systeminfo` omits several fields, `harbor_version` among them.
-Call it with credentials to read the version.
+`/users/current` works for user accounts. A robot account gets 412 there, so
+check a robot with the endpoint its task needs.
 
 ## List every project
 
@@ -31,8 +37,9 @@ $S --all /projects | jq -r '.data[].name'
 $S --all --param 'q=name=~team-' --param sort=name /projects
 ```
 
-Compare `.total` of the filtered and the unfiltered call. Equal totals mean
-the filter key was not recognized.
+Compare `.total` of the filtered and the unfiltered call. Equal totals are a
+warning: either every project matches, or the filter key was not recognized.
+Look at the returned names to tell which.
 
 ## List the repositories of a project
 

@@ -10,6 +10,7 @@ import base64
 import json
 import os
 import subprocess
+import tempfile
 import threading
 import unittest
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -69,6 +70,8 @@ class FakeHarbor(BaseHTTPRequestHandler):
                 return self.reply(422, {"errors": [{"code": "UNPROCESSABLE_ENTITY", "message": "too big"}]})
             chunk = ITEMS[(page - 1) * size : page * size]
             return self.reply(200, chunk, {"X-Total-Count": str(len(ITEMS))})
+        if url.path == "/api/v2.0/moved":
+            return self.reply(302, None, {"Location": "/account/sign-in"})
         if url.path == "/api/v2.0/echo":
             return self.reply(200, {"query": query, "body": body})
         if url.path == "/api/v2.0/things" and self.command == "POST":
@@ -102,6 +105,7 @@ class HarborApiScript(unittest.TestCase):
         base = {
             "PATH": os.environ["PATH"],
             "HARBOR_URL": self.url,
+            "HARBOR_ALLOW_HTTP": "1",
             "HARBOR_USER": USER,
             "HARBOR_PASS": PASSWORD,
         }
@@ -160,10 +164,34 @@ class HarborApiScript(unittest.TestCase):
         self.assertEqual(out["data"], ITEMS)
         self.assertEqual(len(FakeHarbor.seen), 3)
 
-    def test_all_respects_page_limit(self):
+    def test_all_reports_incomplete_at_page_limit(self):
         proc = self.run_script("--all", "/items", env={"HARBOR_MAX_PAGES": "1"})
-        self.assertEqual(self.result(proc)["count"], 100)
+        self.assertEqual(proc.returncode, 4)
+        out = self.result(proc)
+        self.assertEqual(out["status"], "incomplete")
+        self.assertEqual((out["count"], out["total"]), (100, 250))
         self.assertIn("HARBOR_MAX_PAGES", proc.stderr)
+
+    def test_all_refuses_caller_page_parameters(self):
+        for param in ("page=2", "page_size=5"):
+            proc = self.run_script("--all", "-p", param, "/items")
+            self.assertEqual(proc.returncode, 2, param)
+            self.assertEqual(self.result(proc)["status"], "usage_error", param)
+        self.assertEqual(FakeHarbor.seen, [])
+
+    def test_redirect_is_an_error(self):
+        proc = self.run_script("/moved")
+        self.assertEqual(proc.returncode, 1)
+        out = self.result(proc)
+        self.assertEqual((out["status"], out["http_status"]), ("http_error", 302))
+
+    def test_plain_http_needs_opt_in(self):
+        proc = self.run_script("/echo", env={"HARBOR_ALLOW_HTTP": None})
+        self.assertEqual(proc.returncode, 2)
+        self.assertEqual(self.result(proc)["status"], "config_error")
+        self.assertEqual(FakeHarbor.seen, [])
+        proc = self.run_script("--anonymous", "/ping", env={"HARBOR_ALLOW_HTTP": None})
+        self.assertEqual(proc.returncode, 0, proc.stderr)
 
     def test_all_rejects_non_array(self):
         proc = self.run_script("--all", "/echo")
@@ -208,7 +236,14 @@ class HarborApiScript(unittest.TestCase):
         self.assertEqual(out["location"], "/api/v2.0/things/7")
         self.assertIsNone(out["data"])
         self.run_script("-X", "POST", "-d", "@-", "/things", stdin=body)
-        self.assertEqual([r["body"] for r in FakeHarbor.seen], [body, body])
+        with tempfile.TemporaryDirectory() as tmp:
+            path = os.path.join(tmp, "body.json")
+            with open(path, "w", encoding="utf-8") as handle:
+                handle.write(body)
+            self.run_script("-X", "POST", "-d", f"@{path}", "/things")
+            missing = self.run_script("-X", "POST", "-d", f"@{path}.missing", "/things")
+        self.assertEqual(missing.returncode, 2)
+        self.assertEqual([r["body"] for r in FakeHarbor.seen], [body, body, body])
 
     def test_delete_needs_yes(self):
         proc = self.run_script("-X", "DELETE", "/things/7")

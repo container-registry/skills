@@ -37,11 +37,14 @@ Docs links point at the 2.16 tree. Take the minor version of the instance from
 1. Ask for the base URL and for credentials to be exported as `HARBOR_URL`,
    `HARBOR_USER` and `HARBOR_PASS` in the shell. Do not ask the user to paste a
    password or robot secret into the chat, and do not write one into a file or
-   a command line.
+   a command line. The script refuses an `http://` URL unless
+   `HARBOR_ALLOW_HTTP=1` is set, because the credentials would travel
+   unencrypted. Set it for local test instances only.
 2. Check reachability and identity before anything else:
-   `scripts/harbor-api.sh --anonymous /systeminfo` for the version and auth
-   mode, then `scripts/harbor-api.sh /users/current` to prove the credentials
-   work. A robot account is not a user: `/users/current` answers 412 for it
+   `scripts/harbor-api.sh --anonymous /systeminfo` for the auth mode, then
+   `scripts/harbor-api.sh /users/current` to prove the credentials work, and
+   `scripts/harbor-api.sh /systeminfo` with credentials for `harbor_version`,
+   which the anonymous answer leaves out. A robot account is not a user: `/users/current` answers 412 for it
    (observed on 2.16.1). For a robot, call the endpoint the task needs and
    read the status.
 3. Find the endpoint in [references/endpoints.md](references/endpoints.md).
@@ -54,9 +57,10 @@ Docs links point at the 2.16 tree. Take the minor version of the instance from
    parameters so they are URL-encoded, and branch on the `status` field of the
    JSON it prints.
 6. Ask the user before any `POST`, `PUT`, `PATCH` or `DELETE` on an instance
-   that other people use. The script refuses `DELETE` without `--yes` so that
-   a delete is always a deliberate second step after a `GET` of the same
-   target.
+   that other people use. Before a `DELETE`, `GET` the exact target and show
+   it to the user. The script refuses `DELETE` without `--yes`, which only
+   makes the delete a deliberate step. It does not check that a `GET` came
+   first.
 
 Plain curl works the same way. Keep the password out of the arguments, for
 example with `curl -K -` reading `user = "name:secret"` from stdin, as the
@@ -74,8 +78,9 @@ script does.
   returned every project with status 200. Check `X-Total-Count` against what
   you expect before acting on a filtered list, above all before deleting from
   it.
-- **`page_size` defaults to 10 and stops at 100.** A larger value answers
-  422. Loop on `page` until you hold `X-Total-Count` items, or use
+- **`page_size` defaults to 10 and stops at 100 on most lists.** A larger
+  value answers 422. One audit log list allows up to 10000; the spec states
+  the maximum per operation. Loop on `page` until you hold `X-Total-Count` items, or use
   `--all`.
 - **Repository names with a slash are URL-encoded twice in the path.** The
   spec gives `a/b -> a%2Fb -> a%252Fb` for `{repository_name}`. The project
@@ -124,9 +129,11 @@ what was not checked.
 
 [references/endpoints.md](references/endpoints.md) is generated. To rebuild it
 for the instance in front of you, save `<HARBOR_URL>/swagger.json` and run
-`python3 scripts/build-endpoint-index.py swagger.json --source "<host>, <date>"`.
-For the repository's YAML spec use `uv run scripts/build-endpoint-index.py`.
-`--check references/endpoints.md` exits 1 when the committed file is stale.
+`python3 scripts/build-endpoint-index.py swagger.json --source "<host>, <date>"`
+and redirect the output to the file. For the repository's YAML spec, run the
+same command through `uv run`, which installs the YAML parser.
+`python3 scripts/build-endpoint-index.py swagger.json --check references/endpoints.md`
+exits 1 when the committed file is stale.
 
 ## Related skills
 

@@ -28,6 +28,8 @@
 #                     never printed
 #   HARBOR_CACERT     optional. PEM file with the CA of a private TLS endpoint
 #   HARBOR_INSECURE   optional. 1 skips TLS verification (test instances only)
+#   HARBOR_ALLOW_HTTP optional. 1 allows an http:// HARBOR_URL. Credentials
+#                     then travel unencrypted (local test instances only)
 #   HARBOR_MAX_PAGES  optional. Page limit for --all, default 1000
 #
 # Needs: bash, curl, jq.
@@ -35,8 +37,11 @@
 # Output: one JSON object on stdout, diagnostics on stderr.
 #   status "ok"            exit 0. Fields: http_status, method, path, data,
 #                          and for lists total (X-Total-Count) and count
-#   status "http_error"    exit 1. Harbor answered 4xx or 5xx. Fields:
-#                          http_status, errors (Harbor's errors array), request_id
+#   status "http_error"    exit 1. Harbor answered 3xx, 4xx or 5xx. Fields:
+#                          http_status, errors (Harbor's errors array),
+#                          request_id. Redirects are not followed
+#   status "incomplete"    exit 4. --all stopped at HARBOR_MAX_PAGES. data
+#                          holds the pages read so far
 #   status "usage_error"   exit 2. Bad arguments, or DELETE without --yes
 #   status "config_error"  exit 2. Missing environment or missing tool
 #   status "network_error" exit 3. curl could not complete the request
@@ -47,7 +52,7 @@
 set -euo pipefail
 set +x
 
-usage() { sed -n '3,45p' "$0" | sed 's/^# \{0,1\}//'; }
+usage() { sed -n '3,50p' "$0" | sed 's/^# \{0,1\}//'; }
 
 fail() {
   # fail STATUS EXIT MESSAGE
@@ -111,8 +116,23 @@ fi
 if [ "$all" -eq 1 ] && [ "$method" != GET ]; then
   fail usage_error 2 "--all works with GET only"
 fi
+if [ "$all" -eq 1 ]; then
+  for kv in "${params[@]+"${params[@]}"}"; do
+    case "$kv" in
+      page=*|page_size=*) fail usage_error 2 "--all sets page and page_size itself; remove --param ${kv%%=*}" ;;
+    esac
+  done
+fi
 
 [ -n "${HARBOR_URL:-}" ] || fail config_error 2 "HARBOR_URL is not set"
+case "$HARBOR_URL" in
+  https://*) ;;
+  http://*)
+    [ "${HARBOR_ALLOW_HTTP:-0}" = 1 ] || [ "$anonymous" -eq 1 ] \
+      || fail config_error 2 "HARBOR_URL is http://, which would send the credentials unencrypted. Use https://, or set HARBOR_ALLOW_HTTP=1 for a local test instance"
+    ;;
+  *) fail config_error 2 "HARBOR_URL must start with https:// or http://" ;;
+esac
 if [ "$anonymous" -ne 1 ]; then
   [ -n "${HARBOR_USER:-}" ] || fail config_error 2 "HARBOR_USER is not set (or pass --anonymous)"
   [ -n "${HARBOR_PASS:-}" ] || fail config_error 2 "HARBOR_PASS is not set (or pass --anonymous)"
@@ -223,9 +243,10 @@ if [ "$all" -eq 1 ]; then
   printf '[]' >"$tmp/merged"
   page=1
   total=""
+  complete=1
   while :; do
     request "page=$page&page_size=100"
-    [ "$code" -lt 400 ] || http_error
+    [ "$code" -lt 300 ] || http_error
     if ! jq -e 'type == "array"' "$tmp/out" >/dev/null 2>&1; then
       fail usage_error 2 "--all needs an endpoint that returns a JSON array; $path does not"
     fi
@@ -239,23 +260,25 @@ if [ "$all" -eq 1 ]; then
     if [ -z "$total" ] && [ "$got" -lt 100 ]; then break; fi
     page=$((page + 1))
     if [ "$page" -gt "$max_pages" ]; then
-      printf 'stopped after %s pages (HARBOR_MAX_PAGES)\n' "$max_pages" >&2
+      printf 'stopped after %s pages (HARBOR_MAX_PAGES); the result is incomplete\n' "$max_pages" >&2
+      complete=0
       break
     fi
   done
   if [ "$raw" -eq 1 ]; then
     cat "$tmp/merged"
   else
-    jq -c --arg m "$method" --arg p "$path" --arg t "$total" \
-      '{status: "ok", http_status: 200, method: $m, path: $p,
+    jq -c --arg m "$method" --arg p "$path" --arg t "$total" --argjson full "$complete" \
+      '{status: (if $full == 1 then "ok" else "incomplete" end), http_status: 200, method: $m, path: $p,
         total: (if $t == "" then null else ($t | tonumber) end),
         count: length, data: .}' "$tmp/merged"
   fi
+  [ "$complete" -eq 1 ] || exit 4
   exit 0
 fi
 
 request ""
-[ "$code" -lt 400 ] || http_error
+[ "$code" -lt 300 ] || http_error
 
 if [ "$raw" -eq 1 ]; then
   cat "$tmp/out"
