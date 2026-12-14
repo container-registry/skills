@@ -110,7 +110,8 @@ kctl() {
 fetch() { # path outfile
   local args=(-sS --max-time 20 -o "$2" -w '%{http_code}')
   if [ "$INSECURE" -eq 1 ]; then args+=(-k); fi
-  curl "${args[@]}" "$URL$1" 2>"$WORK/curl.err" || true
+  # -q first: ignore a user's .curlrc, which could add credentials or a method
+  curl -q "${args[@]}" "$URL$1" 2>"$WORK/curl.err" || true
 }
 
 # 1. Rollout
@@ -150,10 +151,13 @@ if [ -z "$URL" ]; then
 else
   code="$(fetch /api/v2.0/health "$WORK/health.json")"
   if [ "$code" = "200" ] && jq -e . "$WORK/health.json" >/dev/null 2>&1; then
-    HEALTH="$(jq -r '.status // empty' "$WORK/health.json")"
-    unhealthy="$(jq -r '[.components[]? | select(.status != "healthy") | .name] | join(",")' "$WORK/health.json")"
-    if [ "$HEALTH" = "healthy" ] && [ -z "$unhealthy" ]; then
+    HEALTH="$(jq -r '.status? // empty' "$WORK/health.json" 2>/dev/null || true)"
+    unhealthy="$(jq -r '[.components[]? | select(.status != "healthy") | .name] | join(",")' "$WORK/health.json" 2>/dev/null || true)"
+    if [ "$HEALTH" = "healthy" ] && [ -z "$unhealthy" ] &&
+      jq -e '(.components | type == "array") and (.components | length > 0)' "$WORK/health.json" >/dev/null 2>&1; then
       add_check "health" "pass" "$(jq -r '[.components[]?.name] | join(",")' "$WORK/health.json")"
+    elif [ "$HEALTH" = "healthy" ] && [ -z "$unhealthy" ]; then
+      add_check "health" "fail" "response lists no components"
     else
       add_check "health" "fail" "status ${HEALTH:-unknown}, not healthy: ${unhealthy:-unknown}"
     fi

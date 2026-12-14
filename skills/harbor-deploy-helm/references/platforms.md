@@ -64,9 +64,11 @@ controller, and a debugging section.
 
 Read [example/aws-eks-irsa](https://github.com/container-registry/container-registry/tree/main/deploy/chart/example/aws-eks-irsa).
 The registry reaches S3, and core and jobservice reach Aurora PostgreSQL, through IAM roles
-for service accounts, with no static AWS credentials in Secrets. Omit
-`registry.storageCredentials` and annotate the service accounts with the role
-ARN, as the chart README section "S3 Storage Backend" describes. The directory
+for service accounts, with no static AWS credentials in Secrets. Start from the
+complete `values-aws-irsa.yaml` in that directory. The role ARN annotation on
+the service accounts is not enough on its own: the example also mounts the
+service account token for core, jobservice and registry, sets the IAM auth
+settings for core and jobservice, and omits `registry.storageCredentials`. The directory
 ships `setup.sh` and `teardown.sh`, which create and delete AWS resources. Read
 them and ask the user before running either.
 

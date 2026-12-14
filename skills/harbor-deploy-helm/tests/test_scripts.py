@@ -50,7 +50,13 @@ args="$*"
 case "$args" in
   *"config current-context"*) echo "stub-context" ;;
   *"version -o json"*) echo '{"serverVersion":{"gitVersion":"v1.30.1"}}' ;;
-  *"get namespace"*) [ "${STUB_NO_NAMESPACE:-0}" = "1" ] && exit 1; echo "namespace/harbor" ;;
+  *"get namespace"*)
+    case "${STUB_NO_NAMESPACE:-0}" in
+      1) echo 'Error from server (NotFound): namespaces "harbor" not found' >&2; exit 1 ;;
+      forbidden) echo 'Error from server (Forbidden): namespaces "harbor" is forbidden' >&2; exit 1 ;;
+    esac
+    echo "namespace/harbor"
+    ;;
   *"get secret present"*) echo "secret/present" ;;
   *"get secret"*) exit 1 ;;
   *"get deployments,statefulsets"*)
@@ -99,8 +105,14 @@ def _write_stub(directory: Path, name: str, body: str) -> None:
     path.chmod(path.stat().st_mode | stat.S_IXUSR | stat.S_IXGRP | stat.S_IXOTH)
 
 
-@unittest.skipUnless(shutil.which("jq") and shutil.which("bash"), "jq and bash are required")
 class ScriptTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls) -> None:
+        # Fail instead of skipping: a run without these tools tests nothing.
+        for tool in ("bash", "jq"):
+            if not shutil.which(tool):
+                raise RuntimeError(f"{tool} is required to run these tests")
+
     def setUp(self) -> None:
         self.tmp = Path(tempfile.mkdtemp())
         self.addCleanup(shutil.rmtree, self.tmp, ignore_errors=True)
@@ -187,6 +199,20 @@ class ScriptTests(unittest.TestCase):
         self.assertEqual(proc.returncode, 0)
         self.assertEqual(self.checks(out)["namespace"], "skip")
 
+    def test_preflight_namespace_lookup_error_fails(self) -> None:
+        proc, out = self.run_script(
+            "preflight.sh", "--values", str(self.values), "--secret", "present",
+            STUB_NO_NAMESPACE="forbidden")
+        self.assertEqual(proc.returncode, 1)
+        checks = self.checks(out)
+        self.assertEqual(checks["namespace"], "fail")
+        self.assertNotIn("secret present", checks)
+
+    def test_preflight_offline_kube_version(self) -> None:
+        self.run_script(
+            "preflight.sh", "--values", str(self.values), "--offline", "--kube-version", "v1.31.0")
+        self.assertIn("--kube-version 1.31.0", self.calls())
+
     def test_preflight_usage_error(self) -> None:
         proc, out = self.run_script("preflight.sh")
         self.assertEqual(proc.returncode, 2)
@@ -228,6 +254,14 @@ class ScriptTests(unittest.TestCase):
         self.assertIn("redis", detail)
         self.assertNotIn("kubectl", self.calls())
 
+    def test_verify_health_without_components_fails(self) -> None:
+        for body in ('{"status":"healthy"}', '{"status":"healthy","components":[]}',
+                     '{"status":"healthy","components":"x"}'):
+            proc, out = self.run_script(
+                "verify-install.sh", "--skip-rollout", "--url", "http://h", STUB_HEALTH=body)
+            self.assertEqual(proc.returncode, 1, body)
+            self.assertEqual(self.checks(out)["health"], "fail", body)
+
     def test_verify_http_error(self) -> None:
         proc, out = self.run_script(
             "verify-install.sh", "--skip-rollout", "--url", "http://h", STUB_HTTP_CODE="502")
@@ -244,7 +278,12 @@ class ScriptTests(unittest.TestCase):
             if line.startswith("kubectl"):
                 self.assertRegex(line, r" (get|rollout status|config) ")
             if line.startswith("curl"):
-                self.assertNotRegex(line, r" -(X|d|u) ")
+                self.assertNotRegex(
+                    line,
+                    r" (?:-X|--request|-d|--data(?:-[a-z-]+)?|-F|--form(?:-string)?"
+                    r"|-T|--upload-file|-u|--user)(?:[ =]|$)",
+                )
+                self.assertTrue(line.startswith("curl -q "), line)
 
     def test_verify_usage_error(self) -> None:
         proc, out = self.run_script("verify-install.sh", "--skip-rollout")

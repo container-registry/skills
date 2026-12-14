@@ -6,6 +6,11 @@
 #   harbor-admin  key HARBOR_ADMIN_PASSWORD
 #   harbor-db     key POSTGRESQL_PASSWORD
 #   harbor-s3     keys REGISTRY_STORAGE_S3_ACCESSKEY, REGISTRY_STORAGE_S3_SECRETKEY
+#   harbor-registry-credentials  keys REGISTRY_CREDENTIAL_PASSWORD, REGISTRY_HTPASSWD
+#     (how to generate them: example/flux/identity-secrets.yaml in the chart)
+#
+# For Flux or Argo CD also set autoGenSecrets: false and pin the remaining
+# secrets, as the chart README section "GitOps (Flux / Argo CD)" lists them.
 
 externalURL: https://harbor.example.com
 
@@ -61,6 +66,10 @@ registry:
   storageCredentials:
     s3:
       existingSecret: harbor-s3
+  # Pinned, so that helm upgrade does not hash a new htpasswd and restart the
+  # registry every time.
+  credentials:
+    existingSecret: harbor-registry-credentials
   persistence:
     enabled: false   # images live in the bucket
 
@@ -80,6 +89,9 @@ ingress:
       hosts:
         - harbor.example.com
 
+# One Valkey instance, as in the chart README's HA block. It is not highly
+# available. For that, run Redis or Valkey outside the chart and use
+# externalRedis (README "External Redis", sentinelMasterSet for Sentinel).
 valkey:
   enabled: true
   architecture: standalone

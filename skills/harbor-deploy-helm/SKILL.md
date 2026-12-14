@@ -43,8 +43,12 @@ pick the matching page from [llms.txt](https://container-registry.com/llms.txt).
 1. Inspect what exists. Run `kubectl config current-context` and confirm with
    the user that it is the cluster they mean, because helm and kubectl act on
    whatever context is current. Then run `helm version`, `kubectl version` and
-   `helm list -A`. For an existing release, save `helm get values <release> -n <ns>`
-   before changing anything. It is the only record of what was set with `--set`.
+   `helm list -A`. For an existing release, save
+   `helm get values <release> -n <ns> -o yaml` before changing anything. It is
+   the only record of what was set with `--set`, and it can contain passwords,
+   so keep the file private.
+   When the target is not the current context, pass it to every command:
+   `--kube-context` for helm, `--context` for kubectl and for both scripts.
 2. Resolve the chart version at run time and read its docs. Do not take a
    version number from memory or from this skill.
 
@@ -70,13 +74,15 @@ pick the matching page from [llms.txt](https://container-registry.com/llms.txt).
 
    ```bash
    scripts/preflight.sh --values values.yaml --version <version> \
-     --namespace harbor --secret <db secret> --secret <admin secret>
+     --release <release> --namespace <namespace> \
+     --secret <db secret> --secret <admin secret>
    ```
 
    It prints one JSON object. Branch on `status` and read the `checks` array for
    the failing step. Run `scripts/preflight.sh --help` for the flags. Pass
    `--context` to name the cluster explicitly, or `--offline` when none is
-   reachable. The output reports the context it used.
+   reachable, with `--kube-version` set to the target cluster's version. The
+   output reports the context it used.
 6. Ask the user before `helm install` or `helm upgrade`. Both change a shared
    cluster, and an upgrade restarts Harbor. Pin the version and pass the values
    file every time:
@@ -85,6 +91,9 @@ pick the matching page from [llms.txt](https://container-registry.com/llms.txt).
    helm upgrade --install <release> "$CHART" --version <version> \
      -n <namespace> --create-namespace -f values.yaml
    ```
+
+   Add `--kube-context <context>` when the preflight ran with `--context`.
+   Otherwise helm changes the current context, which may be another cluster.
 
 7. Verify with `scripts/verify-install.sh` (see Verify).
 
@@ -138,7 +147,8 @@ Read [references/troubleshooting.md](references/troubleshooting.md) when
 ## Verify
 
 ```bash
-scripts/verify-install.sh --release <release> --namespace <namespace> --url <externalURL>
+scripts/verify-install.sh --release <release> --namespace <namespace> \
+  --url <externalURL> [--context <context>]
 ```
 
 It waits for every Deployment and StatefulSet of the release to roll out, then

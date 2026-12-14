@@ -13,8 +13,9 @@
 #           failed  at least one check failed, see checks[]
 #           error   bad usage or a missing tool, see message
 #   checks[].status is pass, fail or skip. checks[].detail holds the reason.
-#   helm prints the offending value for schema pattern errors, so detail can
-#   contain text from the values file.
+#   helm prints the offending value for schema pattern and enum errors, so
+#   detail can contain text from the values file. Do not put passwords in the
+#   values file: reference Secrets.
 #
 # Exit code: 0 for ok, 1 for failed, 2 for error.
 set -euo pipefail
@@ -26,6 +27,7 @@ RELEASE="harbor"
 NAMESPACE="harbor"
 CONTEXT=""
 OFFLINE=0
+KUBE_VERSION=""
 SECRETS=()
 
 usage() {
@@ -43,6 +45,9 @@ Checks a values file against the 8gcr Harbor Helm chart. Changes nothing.
   --secret NAME      Secret that must exist in the namespace, repeatable
   --context CTX      kubeconfig context (default: the current context)
   --offline          skip every check that needs a cluster
+  --kube-version V   Kubernetes version to render for when --offline is given
+                     (default: helm's built-in version, which may differ from
+                     the target cluster)
   -h, --help         show this help
 
 Prints one JSON object. Exit 0 ok, 1 a check failed, 2 usage or tool error.
@@ -73,6 +78,7 @@ while [ "$#" -gt 0 ]; do
     --secret) need_arg "$@"; SECRETS+=("$2"); shift 2 ;;
     --context) need_arg "$@"; CONTEXT="$2"; shift 2 ;;
     --offline) OFFLINE=1; shift ;;
+    --kube-version) need_arg "$@"; KUBE_VERSION="${2#v}"; shift 2 ;;
     -h | --help) usage; exit 0 ;;
     *) die "unknown argument: $1" ;;
   esac
@@ -160,7 +166,7 @@ else
   fi
 
   if [ -n "$SERVER_VERSION" ]; then
-    if kctl get namespace "$NAMESPACE" -o name >/dev/null 2>&1; then
+    if kctl get namespace "$NAMESPACE" -o name >/dev/null 2>"$WORK/ns.err"; then
       add_check "namespace" "pass" "$NAMESPACE exists"
       if [ "${#SECRETS[@]}" -gt 0 ]; then
         for s in "${SECRETS[@]}"; do
@@ -171,8 +177,10 @@ else
           fi
         done
       fi
-    else
+    elif grep -qi 'notfound\|not found' "$WORK/ns.err"; then
       add_check "namespace" "skip" "$NAMESPACE does not exist yet, secrets not checked"
+    else
+      add_check "namespace" "fail" "cannot read namespace $NAMESPACE: $(last_lines "$WORK/ns.err")"
     fi
   fi
 fi
@@ -182,6 +190,8 @@ if [ -n "$CHART_DIR" ]; then
   tpl_args=(template "$RELEASE" "$CHART_DIR" --namespace "$NAMESPACE" -f "$VALUES")
   if [ -n "$SERVER_VERSION" ]; then
     tpl_args+=(--kube-version "${SERVER_VERSION#v}")
+  elif [ -n "$KUBE_VERSION" ]; then
+    tpl_args+=(--kube-version "$KUBE_VERSION")
   fi
   if helm "${tpl_args[@]}" >"$WORK/render.yaml" 2>"$WORK/render.err"; then
     objects="$(grep -c '^kind:' "$WORK/render.yaml" || true)"

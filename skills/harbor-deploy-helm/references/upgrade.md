@@ -17,7 +17,9 @@ database backup before a minor upgrade.
 
 1. Record the current state: `helm list -n <ns>`, `helm get values <release> -n <ns> -o yaml`
    and `helm history <release> -n <ns>`. Keep the values output as the values
-   file if the user has none.
+   file if the user has none. It contains every password that was set inline.
+   Restrict the file (`chmod 600`), keep it out of version control, and move
+   those passwords into Secrets that the values file references.
 2. Pull the target chart (`helm pull ... --untar`) and read its `CHANGELOG.md`
    from the installed version up to the target, plus the
    [chart release notes](https://container-registry.com/docs/release-notes/harbor-helm-chart/index.md)
@@ -26,10 +28,12 @@ database backup before a minor upgrade.
 3. Find out which database path the release uses:
    `helm get values <release> -n <ns> -o yaml` shows `postgresql.enabled: true`
    for the bundled subchart. Otherwise the database is external and the chart
-   does not touch its version.
+   does not touch its version. Check the release notes of the target Harbor
+   version for a PostgreSQL requirement, and upgrade that database separately
+   if one is named.
 4. Render the target chart with the existing values:
-   `scripts/preflight.sh --values values.yaml --version <target>`. A values file
-   that rendered on the old chart can fail on the new one.
+   `scripts/preflight.sh --values values.yaml --version <target> --release <release> --namespace <ns>`.
+   A values file that rendered on the old chart can fail on the new one.
 5. Ask the user for a go-ahead and a maintenance window. Pods restart.
 
 ## Rules that hold for every upgrade
@@ -77,8 +81,9 @@ GC runs and keeps the blobs. Read that section when the target chart has it.
 
 ## After the upgrade
 
-Run `scripts/verify-install.sh`. Then compare `helm get values` with the values
-file, and check `kubectl -n <ns> get pods` for restarts. For the bundled
+Run `scripts/verify-install.sh --release <release> --namespace <ns> --url <externalURL>`.
+Then compare `helm get values` with the values file, and check
+`kubectl -n <ns> get pods` for restarts. For the bundled
 PostgreSQL, read the init container log as the target chart's
 `docs/postgresql.md` describes.
 

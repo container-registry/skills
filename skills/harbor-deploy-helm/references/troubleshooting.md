@@ -6,7 +6,7 @@ the pulled chart package.
 Sources: the error texts in the first table were produced with `helm template`
 on chart package 2.2.2 and on `main` commit `f5387ea` of
 [container-registry/container-registry](https://github.com/container-registry/container-registry/tree/main/deploy/chart)
-on 2026-12-14. The second and third tables come from the chart README section
+on 2026-12-14. The other tables come from the chart README section
 "Troubleshooting" and from `docs/postgresql.md`. No failing cluster was
 reproduced for those. The exact wording can change between chart versions.
 
@@ -27,7 +27,16 @@ reaches the cluster.
 | `chart requires kubeVersion: ... which is incompatible with Kubernetes ...` | Cluster older than the chart's `kubeVersion` | Upgrade the cluster or pick a chart version that supports it |
 | `'/<component>/autoscaling/maxReplicas': got null, want integer` | Autoscaling on without `maxReplicas` | Set it |
 | `Upgrading from a harbor-next 2.15 chart with --reuse-values is not supported` | `--reuse-values` across chart versions | Pass `-f values.yaml` or `--reset-then-reuse-values` |
-| `spec.strategy.rollingUpdate: Forbidden` on upgrade | Switching to `Recreate` on a release installed with server-side apply | README "Switching to Recreate fails": upgrade once with RollingUpdate, then switch |
+
+## Errors from the cluster during an upgrade
+
+These come from the API server after the render passed, so the preflight does
+not catch them. Check `helm status <release> -n <ns>` afterwards to see where
+the release stands.
+
+| Message contains | Cause | Fix |
+|---|---|---|
+| `spec.strategy.rollingUpdate: Forbidden` | Switching to `Recreate` on a release installed with server-side apply | README "Switching to Recreate fails": upgrade once with RollingUpdate, then switch |
 
 ## Pods that do not become ready
 
@@ -37,7 +46,7 @@ Deployments are `harbor-core`, `harbor-registry` and so on.
 
 | Symptom | Likely cause | Check |
 |---|---|---|
-| core restarts, log shows a database connection error | Wrong `database.host`, credentials or `sslmode`, or the database is not up yet | The Secret named in `database.existingSecret` has the key `POSTGRESQL_PASSWORD`, and the database accepts connections from the cluster |
+| core restarts, log shows a database connection error | Wrong `database.host`, credentials or `sslmode`, or the database is not up yet | The Secret named in `database.existingSecret` has the configured key (`database.existingSecretKey`, default `POSTGRESQL_PASSWORD`), or `database.password` is right, and the database accepts connections from the cluster |
 | core or jobservice log shows a Redis connection error | Valkey not running, or wrong `externalRedis` settings | `kubectl -n <ns> get pods` for the valkey pod, README "External Redis" |
 | Permission denied on a path | The containers run with a read-only root filesystem | README "Permission Denied Errors". Do not turn the security context off to get past it |
 | Pods rejected on OpenShift | Fixed UIDs against the restricted SCC | [platforms.md](platforms.md), OpenShift |

@@ -79,18 +79,22 @@ section "Registry configuration (YAML passthrough)" has one example per backend.
 
 ## Component settings
 
-Every component (`core`, `portal`, `registry`, `jobservice`, `exporter`) takes
-the same set of keys, listed in README "Component Configuration". Three of them
-pass settings to the process:
+README "Component Configuration" lists the keys the components share
+(replicas, resources, probes, scheduling). How settings reach the process
+differs per component. Check `values.yaml` of the pulled chart, because this
+is where the README table and the chart disagree:
 
-| Key | Becomes |
-|---|---|
-| `<component>.config` | Environment variables from a ConfigMap. Nested keys are joined with `_` and upper-cased |
-| `<component>.secret` | The same, from a Secret |
-| `<component>.extraEnv` | Raw `env` entries, with `valueFrom` |
+| Component | `config` | Other |
+|---|---|---|
+| `core`, `exporter` | Environment variables from a ConfigMap. Nested keys are joined with `_` and upper-cased | `secret` does the same from a Secret |
+| `registry` | The distribution `config.yml`, passed through as YAML | `secret` holds environment variables such as storage credentials |
+| `jobservice` | The jobservice `config.yml`, as YAML | `env` for environment variables, `secret` for secret ones |
+| `portal` | None | `existingConfigMap` |
 
-The chart does not check these names. A setting that seems to have no effect is
-usually a misspelled key here.
+Every component takes `extraEnv`, raw `env` entries with `valueFrom`.
+
+The chart does not check the names under `config` and `secret`. A setting that
+seems to have no effect is usually a misspelled key here.
 
 ## Other switches worth knowing
 

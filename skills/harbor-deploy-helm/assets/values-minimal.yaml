@@ -18,7 +18,9 @@ database:
 
 ingress:
   enabled: true
-  autoGenCert: false   # harbor-tls comes from you or cert-manager, not from the chart
+  # Create the harbor-tls Secret yourself, or add a cert-manager issuer
+  # annotation as in values-production.yaml. The chart does not create it.
+  autoGenCert: false
   className: ""   # set the IngressClass of the cluster
   hosts:
     - host: harbor.example.com
