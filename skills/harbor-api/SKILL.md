@@ -137,7 +137,7 @@ exits 1 when the committed file is stale.
 
 ## Related skills
 
-- harbor-configure: system settings, authentication mode and feature toggles
+- [harbor-configure](../harbor-configure/SKILL.md): system settings, authentication mode and feature toggles
   through `/configurations` and `/features`.
 - harbor-robot-accounts: creating the robot account a script should run as,
   and its permissions.
