@@ -16,14 +16,15 @@ The snippets expect `HARBOR_URL` (for example `https://harbor.example.com`), `HA
 
 ```bash
 api() {  # api METHOD ENDPOINT [JSON_BODY]
-  local method=$1 endpoint=$2; shift 2
-  printf 'user = "%s:%s"\n' "$HARBOR_USER" "$HARBOR_PASS" |
-    curl -sS -K - -X "$method" -H 'Content-Type: application/json' \
+  local method=$1 endpoint=$2 userpass="$HARBOR_USER:$HARBOR_PASS"; shift 2
+  userpass=${userpass//\\/\\\\}; userpass=${userpass//\"/\\\"}
+  printf 'user = "%s"\n' "$userpass" |
+    curl -q -sS -K - -X "$method" -H 'Content-Type: application/json' \
       ${1:+--data-binary} "$@" "${HARBOR_URL%/}/api/v2.0$endpoint"
 }
 ```
 
-The function works in bash and zsh. Do not rename `endpoint` to `path`: zsh ties that name to `PATH`.
+The function works in bash and zsh. Do not rename `endpoint` to `path`: zsh ties that name to `PATH`. The two substitutions escape `\` and `"` for curl's config syntax, and `-q` as the first option keeps a personal `.curlrc` out of the request.
 
 A system trusted issuer needs a system administrator. A project trusted issuer needs the project permission `federated-idp`, which only Project Admin holds among the built-in roles.
 
@@ -73,8 +74,10 @@ Create only when `errors` is `null`:
 
 ```bash
 TI=$(api POST /trusted-issuers "$BODY" | jq -r '.id // empty')
-[ -n "$TI" ] || echo "create failed, stop here" >&2
+: "${TI:?trusted issuer create failed, stop here}"
 ```
+
+The `${VAR:?}` guard aborts a script, and in an interactive shell it abandons the rest of the command line. Keep it. Every later step needs a real ID.
 
 Version boundaries:
 
@@ -97,7 +100,7 @@ ROBOT_BODY=$(jq -n --arg n github-actions --arg p myproject --argjson ti "$TI" '
     access: [{resource: "repository", action: "pull"},
              {resource: "repository", action: "push"}]}]}')
 RB=$(api POST /robots "$ROBOT_BODY" | jq -r '.id // empty')
-[ -n "$RB" ] || echo "robot create failed, stop here" >&2
+: "${RB:?robot create failed, stop here}"
 ```
 
 Drop the `push` entry for a workload that only pulls. A system robot links to a system trusted issuer only. A project robot links to an issuer of its own project or to any system issuer.

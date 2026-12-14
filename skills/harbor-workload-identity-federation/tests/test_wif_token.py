@@ -19,8 +19,10 @@ from pathlib import Path
 SCRIPT = Path(__file__).resolve().parent.parent / "scripts" / "wif-token.sh"
 
 CURL_STUB = """#!/usr/bin/env bash
-# Serves $FIXTURES/<name>.json for the URL in the last argument.
-cat >/dev/null
+# Serves $FIXTURES/<name>.json for the URL in the last argument. The config
+# read from stdin and the arguments are kept for the tests to inspect.
+cat > "$FIXTURES/curl-config"
+echo "$*" >> "$FIXTURES/curl-args"
 url="${!#}"
 case "$url" in
   *"/trusted-issuers?q="*) name=project-issuers ;;
@@ -165,6 +167,37 @@ class WifTokenTest(unittest.TestCase):
         out = self.diagnose(make_token(iss=ISSUER + "/"))
         self.assertEqual(out["status"], "no_trusted_issuer")
         self.assertEqual(out["same_issuer_other_audience"], [])
+
+    def test_missing_exp_is_malformed_not_expired(self):
+        token = make_token()
+        head, payload, sig = token.split(".")
+        claims = {"iss": ISSUER, "aud": "harbor.example.test", "sub": "s"}
+        out = self.diagnose(f"{head}.{b64(claims)}.{sig}")
+        self.assertEqual(out["status"], "token_malformed")
+        self.assertIn("exp", out["detail"])
+
+    def test_missing_kid_is_malformed(self):
+        _, payload, sig = make_token().split(".")
+        out = self.diagnose(f'{b64({"alg": "RS256"})}.{payload}.{sig}')
+        self.assertEqual(out["status"], "token_malformed")
+        self.assertIn("kid", out["detail"])
+
+    def test_password_is_escaped_for_curl_config(self):
+        env = dict(self.env, HARBOR_PASS='pa"ss\\word')
+        self.fixture("claims", [])
+        self.run_script("diagnose", make_token(), env=env)
+        config = (self.fixtures / "curl-config").read_text()
+        self.assertEqual(config, 'user = "tester:pa\\"ss\\\\word"\n')
+
+    def test_curl_ignores_curlrc_and_only_reads(self):
+        self.fixture("claims", [
+            {"claim_path": "sub", "value": "system:serviceaccount:apps:puller", "robot_id": 7},
+        ])
+        self.diagnose(make_token())
+        for line in (self.fixtures / "curl-args").read_text().splitlines():
+            self.assertTrue(line.startswith("-q "), line)
+            self.assertNotIn("-X", line.split())
+            self.assertNotIn("--data-binary", line.split())
 
     def test_expired(self):
         out = self.diagnose(make_token(exp=int(time.time()) - 3600))

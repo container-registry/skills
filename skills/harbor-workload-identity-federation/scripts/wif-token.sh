@@ -24,7 +24,8 @@
 #
 # status values:
 #   decoded               decode only: header and payload follow
-#   token_malformed       not a three-part JWT, or the payload is not JSON
+#   token_malformed       not a three-part JWT with JSON parts; diagnose also
+#                         answers it for a missing kid or exp, with a detail
 #   token_expired         exp is more than 60 seconds in the past
 #   api_error             Harbor refused or did not answer; detail has its message
 #   no_trusted_issuer     no trusted issuer has this iss and one of the aud values
@@ -93,9 +94,14 @@ read_token() {
 
 api_get() {
   # Credentials go to curl in a config on stdin, so they stay out of the
-  # process list.
-  printf 'user = "%s:%s"\n' "${HARBOR_USER}" "${HARBOR_PASS}" \
-    | curl -sS -K - -H 'Accept: application/json' "${HARBOR_URL%/}/api/v2.0$1"
+  # process list. Backslash and double quote are escaped for curl's config
+  # syntax. -q comes first so a personal .curlrc cannot add options, such as
+  # a request method or a body, to these read-only calls.
+  local userpass="${HARBOR_USER}:${HARBOR_PASS}"
+  userpass=${userpass//\\/\\\\}
+  userpass=${userpass//\"/\\\"}
+  printf 'user = "%s"\n' "${userpass}" \
+    | curl -q -sS -K - -H 'Accept: application/json' "${HARBOR_URL%/}/api/v2.0$1"
 }
 
 # Puts the JSON array Harbor answered with into API_RESULT. On anything else
@@ -139,7 +145,15 @@ cmd_diagnose() {
   done
   read_token
   if [ -z "${TOKEN_HEADER}" ] || [ -z "${TOKEN_PAYLOAD}" ]; then
-    emit '{status: "token_malformed"}'
+    emit '{status: "token_malformed", detail: "not a three-part JWT with JSON header and payload"}'
+  fi
+
+  # Harbor requires a kid in the header and a numeric exp claim.
+  if ! jq -e '.kid | type == "string" and length > 0' >/dev/null 2>&1 <<<"${TOKEN_HEADER}"; then
+    emit '{status: "token_malformed", detail: "the header has no kid"}'
+  fi
+  if ! jq -e '.exp | type == "number"' >/dev/null 2>&1 <<<"${TOKEN_PAYLOAD}"; then
+    emit '{status: "token_malformed", detail: "exp is missing or not a number"}'
   fi
 
   local token
@@ -147,7 +161,7 @@ cmd_diagnose() {
       iss, sub,
       aud: (.aud | if type == "array" then . elif . == null then [] else [.] end),
       exp,
-      expired: ((.exp // 0) + 60 < $now)
+      expired: (.exp + 60 < $now)
     }' <<<"${TOKEN_PAYLOAD}")
 
   if [ "$(jq -r .expired <<<"${token}")" = "true" ]; then

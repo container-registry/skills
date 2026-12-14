@@ -15,12 +15,16 @@ Every repository on the instance shares one issuer, so the rule has to name the 
 
 ## Workflow side
 
-The workflow opts in with `enable-openid-connect: true`, which takes the place of GitHub's `id-token: write`. The token is in the `value` field of the response:
+The workflow opts in with `enable-openid-connect: true`, which takes the place of GitHub's `id-token: write`. The token is in the `value` field of the response. Capture it and pass it as the password, as the upstream workflow does with Buildah:
 
 ```bash
-curl -sf -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
-  "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=harbor.example.com"
+RESPONSE=$(curl -sf -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
+  "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=harbor.example.com")
+TOKEN=$(echo "$RESPONSE" | sed -n 's/.*"value":"\([^"]*\)".*/\1/p')
+echo "$TOKEN" | buildah login -u forgejo --password-stdin harbor.example.com
 ```
+
+Never let the response reach the job log. It holds the raw token.
 
 ## Things that go wrong
 

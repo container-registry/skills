@@ -12,7 +12,7 @@ A federated sign-in passes four stages. Find the first one that fails.
 | Stage | Question | How to check |
 |-------|----------|--------------|
 | 1 | Did the workload get a token? | The login step sends a non-empty password. `scripts/wif-token.sh decode` prints a payload |
-| 2 | Does Harbor accept the token? | `diagnose` does not answer `no_trusted_issuer` or `token_expired`. Signature problems show only in the core log |
+| 2 | Does Harbor accept the token? | When this stage fails on issuer, audience or expiry, `diagnose` answers `no_trusted_issuer`, `token_expired` or `token_malformed`. Signature and JWKS problems show only in the core log |
 | 3 | Does a robot match? | `diagnose` answers `robot_match` |
 | 4 | Is the robot allowed to do it? | The robot's permissions cover the project and the action |
 

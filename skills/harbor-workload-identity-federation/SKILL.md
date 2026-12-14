@@ -44,7 +44,7 @@ The links carry a docs version. Pick the version that matches the instance from 
 
 Give the robot the narrowest permissions and rules that do the job. A robot that may push needs tighter rules than one that only pulls.
 
-Never ask the user to paste a password or a raw token into the chat. Scripts read credentials from the environment and tokens from stdin. A decoded payload is safe to share, a raw token is a credential until it expires.
+Never ask the user to paste a password or a raw token into the chat. Scripts read credentials from the environment and tokens from stdin. A raw token is a credential until it expires. A decoded payload is not, but it names repositories, users and service accounts, so share only the claims the task needs.
 
 ## Gotchas
 
