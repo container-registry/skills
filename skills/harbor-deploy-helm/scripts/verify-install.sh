@@ -153,11 +153,12 @@ else
   if [ "$code" = "200" ] && jq -e . "$WORK/health.json" >/dev/null 2>&1; then
     HEALTH="$(jq -r '.status? // empty' "$WORK/health.json" 2>/dev/null || true)"
     unhealthy="$(jq -r '[.components[]? | select(.status != "healthy") | .name] | join(",")' "$WORK/health.json" 2>/dev/null || true)"
-    if [ "$HEALTH" = "healthy" ] && [ -z "$unhealthy" ] &&
-      jq -e '(.components | type == "array") and (.components | length > 0)' "$WORK/health.json" >/dev/null 2>&1; then
-      add_check "health" "pass" "$(jq -r '[.components[]?.name] | join(",")' "$WORK/health.json")"
+    if jq -e '(.status == "healthy") and (.components | type == "array") and (.components | length > 0) and
+        all(.components[]; type == "object" and .status == "healthy" and (.name | type) == "string" and (.name | length) > 0)' \
+        "$WORK/health.json" >/dev/null 2>&1; then
+      add_check "health" "pass" "$(jq -r '[.components[].name] | join(",")' "$WORK/health.json")"
     elif [ "$HEALTH" = "healthy" ] && [ -z "$unhealthy" ]; then
-      add_check "health" "fail" "response lists no components"
+      add_check "health" "fail" "response has no valid component list"
     else
       add_check "health" "fail" "status ${HEALTH:-unknown}, not healthy: ${unhealthy:-unknown}"
     fi

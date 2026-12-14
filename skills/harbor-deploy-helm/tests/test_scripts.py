@@ -256,7 +256,9 @@ class ScriptTests(unittest.TestCase):
 
     def test_verify_health_without_components_fails(self) -> None:
         for body in ('{"status":"healthy"}', '{"status":"healthy","components":[]}',
-                     '{"status":"healthy","components":"x"}'):
+                     '{"status":"healthy","components":"x"}',
+                     '{"status":"healthy","components":["bad"]}',
+                     '{"status":"healthy","components":[{"status":"healthy"}]}'):
             proc, out = self.run_script(
                 "verify-install.sh", "--skip-rollout", "--url", "http://h", STUB_HEALTH=body)
             self.assertEqual(proc.returncode, 1, body)
