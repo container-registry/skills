@@ -1,26 +1,26 @@
 # Skill feedback
 
-GitHub issues are public: anyone can read an issue once it is posted. Never include sensitive information, and never post an issue until the user has seen the exact title and body and approved it.
+Read this when the user says the `harbor-workload-identity-federation` skill gave wrong or outdated guidance, lacks something, or could be better. It covers feedback on the skill text. Problems with Harbor or Container Registry itself go to the product's own issue tracker.
 
-Use this when the user reports that the `harbor-workload-identity-federation` skill gave incorrect or outdated guidance, is missing information, or could be improved. This is about the skill (agent instructions), not about Harbor or Container Registry itself.
+GitHub issues on `container-registry/skills` are public. Post nothing until the user has read the exact title and body and said yes.
 
-## What not to include
+## Leave out
 
-The issue is drafted from the conversation, so remove the following before drafting and describe the problem in general terms instead:
+The draft comes from the conversation, so remove these first and describe the problem in general terms:
 
-- Credentials, robot secrets, tokens and passwords, including raw JWTs
-- Registry hostnames, project names and other identifiers of the user's instance
-- Customer or personal data, such as names, email addresses and IP addresses
-- Internal hostnames and URLs
-- Private code, configuration and logs
+- passwords, robot account secrets, tokens, and CLI secrets
+- registry hostnames, internal URLs, and IP addresses
+- project, repository, and robot account names that identify the user's organisation
+- names, email addresses, and other personal data
+- private code, configuration, and logs
 
 ## Steps
 
-1. Ask the user whether they would like to send feedback to the skill maintainers. If they decline, move on.
-2. Draft the issue. Fill in the table below from the conversation and use it as the issue body. Always name the file and section that caused the problem. Leave out everything listed above.
-3. Show the user the exact title and body, then ask a yes or no question such as "Post this as a public issue on container-registry/skills?" Submit only after a yes. If they ask for changes, apply them and ask again. Agreeing in step 1 is not approval of the text.
-4. Create a GitHub issue on `container-registry/skills` with the approved draft as the body, for example with `gh issue create --repo container-registry/skills`. The title follows this format: `skill-feedback: harbor-workload-identity-federation: <summary of the problem>`.
-5. Share the issue URL with the user. If submission fails, give the user the approved title and body and this link to create the issue by hand: <https://github.com/container-registry/skills/issues/new>
+1. Ask the user whether they want to send feedback to the skill maintainers. If they decline, carry on with the task.
+2. Draft the issue from the table below. Name the file and section that caused the problem.
+3. Show the user the exact title and body and ask a yes or no question, such as "Post this as a public issue on container-registry/skills?". Agreeing in step 1 does not approve the text. If they ask for changes, apply them and ask again. If they say no, do not post.
+4. Create the issue with the approved text, for example with `gh issue create --repo container-registry/skills`. Use the title format `skill-feedback: harbor-workload-identity-federation: <summary of the problem>`.
+5. Give the user the issue URL. If posting fails, give them the approved title and body and this link to file it by hand: <https://github.com/container-registry/skills/issues/new>
 
 ## Issue body
 
@@ -28,11 +28,10 @@ The issue is drafted from the conversation, so remove the following before draft
 |-------|-------|
 | Type | `bug` (incorrect guidance), `outdated`, `missing`, or `improvement` |
 | Skill | `harbor-workload-identity-federation` |
-| Source | File and section, for example `SKILL.md` > "Gotchas" or `references/<file>.md` > "Section name" |
+| Source | File and section, such as `SKILL.md` > "Gotchas" or `references/<file>.md` > "<section>" |
 | Agent | The agent and model in use, if known |
-| Harbor version | From `GET /api/v2.0/systeminfo`, if known |
+| Harbor version | The version of the instance, if known |
 | Task | What the user was trying to do |
 | Expected | What should have happened |
-| Actual | What the skill said or what happened |
-| Impact | The effect on the user |
-| Suggested fix | How the skill should change; leave blank if unsure |
+| Actual | What the skill said, or what happened |
+| Suggested fix | How the skill should change. Leave blank if unsure |
