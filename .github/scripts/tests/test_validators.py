@@ -7,6 +7,7 @@ Run from the repository root:
 from __future__ import annotations
 
 import json
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -227,6 +228,14 @@ class ValidateSkillsTest(RepoCase):
         self.add_skill(body=BODY + "\n[docs](https://container-registry.com/docs/2.16/)\n")
         self.assert_error("docs link must use the markdown route")
 
+    def test_docs_link_needs_index_md(self) -> None:
+        self.add_skill(body=BODY + "\n[docs](https://container-registry.com/docs/2.16/page.md)\n")
+        self.assert_error("docs link must use the markdown route")
+
+    def test_docs_index_md_link_passes(self) -> None:
+        self.add_skill(body=BODY + "\n[docs](https://container-registry.com/docs/2.16/x/index.md)\n")
+        self.assertEqual(self.errors(), [])
+
     def test_registry_host_is_not_a_docs_link(self) -> None:
         self.add_skill(body=BODY + "\nPull from https://8gears.container-registry.com/8gcr/x\n")
         self.assertEqual(self.errors(), [])
@@ -263,6 +272,35 @@ class ValidateSkillsTest(RepoCase):
             encoding="utf-8",
         )
         self.assert_error("needs a string `query` and a boolean `should_trigger`")
+
+    def test_triggers_unhashable_value(self) -> None:
+        skill = self.add_skill()
+        (skill / "evals").mkdir()
+        (skill / "evals/triggers.json").write_text(
+            json.dumps([{"query": "set a quota", "should_trigger": ["yes"]}]),
+            encoding="utf-8",
+        )
+        self.assert_error("needs a string `query` and a boolean `should_trigger`")
+
+    def test_name_with_trailing_newline(self) -> None:
+        skill = self.add_skill()
+        path = skill / "SKILL.md"
+        text = path.read_text(encoding="utf-8")
+        path.write_text(
+            text.replace('name: "harbor-widgets"', 'name: "harbor-widgets\\n"'),
+            encoding="utf-8",
+        )
+        self.assert_error("must use a-z, 0-9 and single hyphens")
+
+    def test_duplicate_readme_row(self) -> None:
+        self.add_skill()
+        path = self.root / "README.md"
+        row = "| [harbor-widgets](skills/harbor-widgets/SKILL.md) | Configure widgets in Harbor |"
+        path.write_text(
+            path.read_text(encoding="utf-8").replace(row, row + "\n" + row),
+            encoding="utf-8",
+        )
+        self.assert_error("lists `harbor-widgets` more than once")
 
     def test_stale_readme_row(self) -> None:
         readme = README.replace(
@@ -335,6 +373,69 @@ class CheckVersionsTest(unittest.TestCase):
             {"name": "m", "plugins": [{"name": "q", "source": "./"}]},
         )
         self.assertIn("must equal the plugin name", self.errors()[0])
+
+    def test_semver_rejects_trailing_newline(self) -> None:
+        self.write(".claude-plugin/plugin.json", {"name": "p", "version": "0.1.0\n"})
+        self.assertIn("must be semver", self.errors()[0])
+
+    def test_missing_marketplace(self) -> None:
+        (self.root / ".claude-plugin/marketplace.json").unlink()
+        self.assertIn("marketplace.json: file is missing", self.errors()[0])
+
+    def test_invalid_marketplace_reports_once(self) -> None:
+        (self.root / ".claude-plugin/marketplace.json").write_text("{", encoding="utf-8")
+        errors = self.errors()
+        self.assertEqual(len(errors), 1)
+        self.assertIn("invalid JSON", errors[0])
+
+    def test_tag_from_github_environment(self) -> None:
+        env = {"GITHUB_REF_TYPE": "tag", "GITHUB_REF_NAME": "v0.2.0"}
+        self.assertEqual(check_versions.resolve_tag(None, env), "v0.2.0")
+        self.assertEqual(check_versions.resolve_tag("v9.9.9", env), "v9.9.9")
+        branch = {"GITHUB_REF_TYPE": "branch", "GITHUB_REF_NAME": "main"}
+        self.assertIsNone(check_versions.resolve_tag(None, branch))
+
+    def git(self, *args: str) -> None:
+        subprocess.run(
+            ["git", "-C", str(self.root), "-c", "user.name=t", "-c", "user.email=t@example.com",
+             "-c", "commit.gpgsign=false", *args],
+            check=True,
+            capture_output=True,
+        )
+
+    def commit_skill_change(self) -> None:
+        self.git("init", "-q", "-b", "main")
+        self.git("add", "-A")
+        self.git("commit", "-q", "-m", "base")
+        self.git("switch", "-q", "-c", "work")
+        (self.root / "skills/harbor-widgets").mkdir(parents=True)
+        (self.root / "skills/harbor-widgets/SKILL.md").write_text("x\n", encoding="utf-8")
+
+    def test_bump_notice_when_skills_change(self) -> None:
+        self.commit_skill_change()
+        self.git("add", "-A")
+        self.git("commit", "-q", "-m", "skill")
+        errors, notices = check_versions.check(self.root, None, "main")
+        self.assertEqual(errors, [])
+        self.assertIn("version is still 0.1.0", notices[0])
+
+    def test_no_bump_notice_after_version_change(self) -> None:
+        self.commit_skill_change()
+        self.write(".claude-plugin/plugin.json", {"name": "p", "version": "0.2.0"})
+        self.git("add", "-A")
+        self.git("commit", "-q", "-m", "skill and release")
+        self.assertEqual(check_versions.check(self.root, None, "main"), ([], []))
+
+    def test_no_bump_notice_without_skill_change(self) -> None:
+        self.git("init", "-q", "-b", "main")
+        self.git("add", "-A")
+        self.git("commit", "-q", "-m", "base")
+        self.assertEqual(check_versions.check(self.root, None, "main"), ([], []))
+
+    def test_unknown_base_is_a_notice(self) -> None:
+        errors, notices = check_versions.check(self.root, None, "origin/none")
+        self.assertEqual(errors, [])
+        self.assertIn("could not diff against origin/none", notices[0])
 
     def test_other_manifest_mismatch(self) -> None:
         self.write(".codex-plugin/plugin.json", {"name": "p", "version": "0.2.0"})

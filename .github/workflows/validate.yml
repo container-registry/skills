@@ -18,6 +18,10 @@ jobs:
     name: Skills, manifests and scripts
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    env:
+      # Pinned so that a new Claude Code release cannot change the result of
+      # `claude plugin validate` on an unrelated pull request.
+      CLAUDE_CODE_VERSION: 2.1.346
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -31,7 +35,7 @@ jobs:
         with:
           enable-cache: false
       - name: Install Claude Code for plugin validation
-        run: npm install --global @anthropic-ai/claude-code
+        run: npm install --global "@anthropic-ai/claude-code@${CLAUDE_CODE_VERSION}"
       - name: Show tool versions
         run: gh --version && claude --version && shellcheck --version && task --version
       - run: task ci

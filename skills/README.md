@@ -5,7 +5,7 @@ Each skill is one folder directly under `skills/`. The folder name is the skill 
 ## Steps
 
 1. Pick a name with the `harbor-` prefix, such as `harbor-replication`. Skills also get installed as bare folders outside the plugin, so the name has to make sense on its own.
-2. Copy [templates/skill.md](../templates/skill.md) to `skills/<name>/SKILL.md` and fill it in. Delete the sections the skill does not need.
+2. Copy [templates/skill.md](../templates/skill.md) to `skills/<name>/SKILL.md` and fill it in. Delete the sections the skill does not need, except Skill feedback: `task fix` generates the file it links, and CI rejects a file in `references/` that `SKILL.md` does not link.
 3. Run `task fix`. It renders `references/skill-feedback.md` from [the template](../templates/skill-feedback.md) and adds a row to the table in the root README. Edit the row text if the generated summary reads badly.
 4. Add `evals/triggers.json` with the queries you used to test the description.
 5. Run `task ci` and fix what it reports.
@@ -26,7 +26,7 @@ skills/harbor-<topic>/
     └── triggers.json         [{"query": "...", "should_trigger": true}, ...]
 ```
 
-Only `SKILL.md` and `references/skill-feedback.md` are required. Keep `references/` flat. There is no per-skill README or licence file: `SKILL.md` is the documentation and the root `LICENSE` covers every skill.
+CI fails without `SKILL.md` and `references/skill-feedback.md`. It only warns when `evals/triggers.json` is missing, but review expects the file with every new or changed description. Keep `references/` flat. There is no per-skill README or licence file: `SKILL.md` is the documentation and the root `LICENSE` covers every skill.
 
 ## Frontmatter
 
@@ -39,6 +39,12 @@ The description decides whether the skill loads, and it is the only part an agen
 3. A sentence that names the sibling skill for the adjacent task. This keeps skills in the same plugin from competing.
 
 Put the trigger terms early. Agents shorten long descriptions when many skills are installed.
+
+## Docs links
+
+Every docs URL on container-registry.com carries the docs version, as in `/docs/<version>/<path>/index.md`, and the site has no unversioned alias. Use the current version listed on the [docs index](https://container-registry.com/docs/index.md) for `<version>`. This is the one place a version appears in a skill. The link check in CI fails when such a page disappears, which is the signal to move the links to the next version.
+
+CI accepts a container-registry.com link only when it ends in `/index.md` or is `https://container-registry.com/llms.txt`.
 
 ## Body
 
@@ -91,7 +97,7 @@ Provenance
 
 - [ ] Every source is public. Nothing comes from private repositories or internal notes.
 - [ ] No credentials, tokens, real hostnames, account identifiers or customer names appear anywhere, including eval fixtures.
-- [ ] No Harbor, chart or image version numbers are hardcoded.
+- [ ] No Harbor, chart or image version numbers are hardcoded. The version segment of a docs URL is the exception.
 
 Evidence
 

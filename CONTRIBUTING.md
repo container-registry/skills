@@ -10,7 +10,7 @@ Keep skills small. A skill helps an agent find the right documentation page and 
 4. Do not copy API signatures, limits, config keys or long examples that the docs own. They go stale with the next release.
 5. If the docs lack what a skill needs, say so in the pull request and get the docs fixed first. Do not fill the gap from memory.
 6. Use public sources only: the published docs, public repositories and upstream Harbor docs. Nothing from private repositories or internal notes. No credentials, internal hostnames or customer data in skills, scripts, tests or eval fixtures.
-7. Never write a Harbor, chart or image version number into a skill. Tell the agent how to look it up.
+7. Never write a Harbor, chart or image version number into a skill. Tell the agent how to look it up. Docs URLs are the exception, because the docs site has no unversioned route. See [skills/README.md](skills/README.md#docs-links).
 8. Every new or changed `description` comes with trigger queries in `evals/triggers.json`: about 20, half that should load the skill and half near-misses that should not.
 
 ## Adding or changing a skill
@@ -30,12 +30,12 @@ task links     # external link check, needs lychee
 task secrets   # credential scan, needs gitleaks
 ```
 
-`task ci` needs [uv](https://docs.astral.sh/uv/), a GitHub CLI recent enough to have `gh skill`, [Claude Code](https://code.claude.com/docs/en/overview) for `claude plugin validate`, and [shellcheck](https://www.shellcheck.net/). None of the checks calls a model or needs a login.
+`task ci` needs [uv](https://docs.astral.sh/uv/), a GitHub CLI recent enough to have `gh skill`, [Claude Code](https://code.claude.com/docs/en/overview) for `claude plugin validate`, and [shellcheck](https://www.shellcheck.net/). None of the checks calls a model or needs a login. CI pins the Claude Code version in `.github/workflows/validate.yml`. Raise it there in its own pull request.
 
 | Task | Fails on |
 |------|----------|
-| `validate` | Frontmatter keys outside the Agent Skills spec, a `name` that breaks the naming rules or differs from its directory, a missing `license: Apache-2.0`, a description over 1024 characters or without a "Use for" or "Use when" sentence, a `SKILL.md` over 500 lines, a "When to use" heading in the body, a broken or too deep relative link, an unlinked file in `references/`, a docs link on an HTML route, a `skill-feedback.md` that differs from the template, a shell script without the `.sh` suffix, a skill without a README row |
-| `versions` | A manifest whose version differs from `.claude-plugin/plugin.json`, or a pushed tag that is not `v<version>` |
+| `validate` | Frontmatter keys outside the Agent Skills spec, a `name` that breaks the naming rules or differs from its directory, a missing `license: Apache-2.0`, a description over 1024 characters or without a "Use for" or "Use when" sentence, a `SKILL.md` over 500 lines, a "When to use" heading in the body, a broken or too deep relative link, an unlinked file in `references/`, a container-registry.com link that does not end in `/index.md` and is not `/llms.txt`, a `skill-feedback.md` that differs from the template, a shell script without the `.sh` suffix, a skill without a README row, a duplicate README row |
+| `versions` | A missing `.claude-plugin/marketplace.json`, a manifest whose version differs from `.claude-plugin/plugin.json`, or a pushed tag that is not `v<version>` |
 | `spec` | Anything `gh skill publish --dry-run` rejects |
 | `plugin` | Anything `claude plugin validate . --strict` rejects |
 | `shellcheck` | Any shellcheck finding in a `*.sh` file |

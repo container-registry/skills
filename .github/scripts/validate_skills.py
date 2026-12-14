@@ -12,7 +12,8 @@ Checks, per skill directory:
     frontmatter   allowed keys, name rules, description rules, licence
     body          line limits, no "When to use" heading
     links         relative links resolve, stay one level deep, references/
-                  files are linked from SKILL.md, docs links use markdown routes
+                  files are linked from SKILL.md, container-registry.com links
+                  end in /index.md or are /llms.txt
     feedback      references/skill-feedback.md matches templates/skill-feedback.md
     scripts       shell scripts carry a .sh suffix so shellcheck sees them
     evals         evals/triggers.json shape, when the file exists
@@ -58,7 +59,6 @@ REFERENCE_TOC_LIMIT = 300
 TRIGGER_RE = re.compile(r"\buse (this skill )?(for|when)\b", re.IGNORECASE)
 WHEN_HEADING_RE = re.compile(r"^#{1,6}\s+when to (use|load)\b", re.IGNORECASE)
 DOCS_HOSTS = {"container-registry.com", "www.container-registry.com"}
-DOCS_SUFFIXES = (".md", ".txt")
 FEEDBACK_TEMPLATE = Path("templates/skill-feedback.md")
 FEEDBACK_FILE = Path("references/skill-feedback.md")
 TABLE_START = "<!-- skills:start -->"
@@ -176,7 +176,7 @@ def check_frontmatter(report: Report, skill: Path, meta: object) -> dict:
     else:
         if len(name) > NAME_MAX:
             report.error(path, f"`name` is {len(name)} characters, limit {NAME_MAX}")
-        if not NAME_RE.match(name):
+        if not NAME_RE.fullmatch(name):
             report.error(
                 path,
                 f"`name: {name}` must use a-z, 0-9 and single hyphens, "
@@ -308,7 +308,9 @@ def check_links(report: Report, skill: Path, root: Path) -> None:
 
         for url in external_urls(text):
             parsed = urlparse(url)
-            if parsed.hostname in DOCS_HOSTS and not parsed.path.endswith(DOCS_SUFFIXES):
+            if parsed.hostname in DOCS_HOSTS and not (
+                parsed.path.endswith("/index.md") or parsed.path == "/llms.txt"
+            ):
                 report.error(
                     source,
                     f"docs link must use the markdown route (ending in index.md) "
@@ -412,7 +414,11 @@ def check_evals(report: Report, skill: Path) -> None:
                 path,
                 f"entry {index} needs a string `query` and a boolean `should_trigger`",
             )
-    wanted = {item.get("should_trigger") for item in data if isinstance(item, dict)}
+    wanted = {
+        item["should_trigger"]
+        for item in data
+        if isinstance(item, dict) and isinstance(item.get("should_trigger"), bool)
+    }
     if wanted != {True, False}:
         report.warn(path, "include both queries that should trigger and near-misses")
 
@@ -470,7 +476,9 @@ def check_readme(report: Report, root: Path, skills: dict[str, dict], fix: bool)
         if not line.strip() or line == TABLE_HEADER[0] or SEPARATOR_RE.match(line):
             continue
         match = ROW_RE.match(line)
-        if match:
+        if match and match.group(1) in rows:
+            report.error(path, f"skills table lists `{match.group(1)}` more than once")
+        elif match:
             rows[match.group(1)] = line
         else:
             report.error(path, f"unreadable row in the skills table: {line}")

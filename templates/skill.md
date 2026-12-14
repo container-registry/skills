@@ -32,6 +32,7 @@ Read [references/<variant>.md](references/<variant>.md) when <condition>.
 
 - **<The wrong assumption, stated as a sentence.>** <What actually happens and what to do.> [<Docs page>](https://container-registry.com/docs/<version>/<path>/index.md)
 - **<Next one.>** <...>
+- **<A third. Review asks for at least three, each seen in a test run or a support case.>** <...>
 
 ## Verify
 

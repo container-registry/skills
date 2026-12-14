@@ -8,8 +8,8 @@ The single source of the version is `version` in .claude-plugin/plugin.json.
 
 Fails when:
     - that version is missing or is not semver
-    - a marketplace entry sets its own `version`, or its name differs from the
-      plugin name
+    - .claude-plugin/marketplace.json is missing, its entry for this plugin
+      sets its own `version`, or the entry name differs from the plugin name
     - another agent manifest carries a different version
     - a tag is given (or the run is for a pushed tag) and it is not `v<version>`
 
@@ -39,7 +39,7 @@ OTHER_MANIFESTS = [
 ]
 SEMVER_RE = re.compile(
     r"^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)"
-    r"(-[0-9A-Za-z-]+(\.[0-9A-Za-z-]+)*)?(\+[0-9A-Za-z-]+(\.[0-9A-Za-z-]+)*)?$"
+    r"(-[0-9A-Za-z-]+(\.[0-9A-Za-z-]+)*)?(\+[0-9A-Za-z-]+(\.[0-9A-Za-z-]+)*)?\Z"
 )
 
 
@@ -85,7 +85,10 @@ def check(root: Path, tag: str | None, base: str | None) -> tuple[list[str], lis
         errors.append(f"{PLUGIN_MANIFEST}: `version` must be semver, found {version!r}")
         return errors, notices
 
+    known = len(errors)
     marketplace = load(root / MARKETPLACE, errors)
+    if marketplace is None and len(errors) == known:
+        errors.append(f"{MARKETPLACE}: file is missing")
     if marketplace is not None:
         entries = marketplace.get("plugins")
         for entry in entries if isinstance(entries, list) else []:
@@ -136,6 +139,13 @@ def check(root: Path, tag: str | None, base: str | None) -> tuple[list[str], lis
     return errors, notices
 
 
+def resolve_tag(tag: str | None, env: dict[str, str]) -> str | None:
+    """Use the explicit tag, else the tag GitHub Actions is running for."""
+    if tag is None and env.get("GITHUB_REF_TYPE") == "tag":
+        return env.get("GITHUB_REF_NAME")
+    return tag
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         description="Check that the plugin version is consistent across manifests and tags."
@@ -151,10 +161,7 @@ def main(argv: list[str] | None = None) -> int:
     )
     args = parser.parse_args(argv)
 
-    tag = args.tag
-    if tag is None and os.environ.get("GITHUB_REF_TYPE") == "tag":
-        tag = os.environ.get("GITHUB_REF_NAME")
-
+    tag = resolve_tag(args.tag, dict(os.environ))
     errors, notices = check(args.root.resolve(), tag, args.base)
     actions = os.environ.get("GITHUB_ACTIONS") == "true"
     for message in notices:

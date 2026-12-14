@@ -1,7 +1,9 @@
 # External link check for skills and the root docs.
-# Skills link container-registry.com docs and public GitHub repositories, so
-# the check is limited to those hosts. Relative links are checked offline by
-# .github/scripts/validate_skills.py.
+# Only container-registry.com and github.com links are checked. Those are the
+# hosts skills cite, and both are reachable from CI runners. Links to other
+# sites in README.md and CONTRIBUTING.md are skipped on purpose, so that a
+# third-party outage or rate limit does not fail unrelated pull requests.
+# Relative links are checked offline by .github/scripts/validate_skills.py.
 include = ['^https://(www\.)?container-registry\.com/', '^https://github\.com/']
 exclude = [
   # Needs a logged-in GitHub session.
