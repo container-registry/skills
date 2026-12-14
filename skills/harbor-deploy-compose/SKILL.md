@@ -158,7 +158,8 @@ A pass does not prove that login, push and pull work. `--push-test` does that
 with one small image. It pushes to `<project>/skl-verify`, which is a write,
 and the repository stays in the registry afterwards, so ask the user first and
 tell them it is there. It reads the password from the `HARBOR_PASSWORD`
-environment variable and never prints it.
+environment variable and never prints it. It logs out afterwards, which also
+removes a login to that registry the user had before.
 
 Report what changed, what was checked, and what is still unverified.
 

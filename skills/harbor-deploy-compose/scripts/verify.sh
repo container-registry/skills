@@ -2,7 +2,8 @@
 # verify.sh - check a Harbor instance started from the 8gcr compose file.
 # Without --push-test it only reads: compose ps and two anonymous GET requests.
 # With --push-test it logs in, pushes one image to <project>/skl-verify, pulls
-# it back and logs out. That writes a repository into the registry.
+# it back and logs out. That writes a repository into the registry, and the
+# logout removes any stored login for that registry from the container CLI.
 #
 # Inputs: flags (see --help) and, only for --push-test, two environment
 # variables:
@@ -52,7 +53,9 @@ Checks a Harbor instance started from the 8gcr compose file.
                        that.
 
 Push test, off by default because it writes to the registry:
-  --push-test          log in, push SOURCE to PROJECT/skl-verify, pull it back
+  --push-test          log in, push SOURCE to PROJECT/skl-verify, pull it back,
+                       then log out of the registry. The logout also drops a
+                       login to that registry that existed before the test.
   --image SOURCE       local image to push (required with --push-test)
   --registry HOST      registry host and port (default: taken from --url;
                        without TLS give the port, for example localhost:80)
