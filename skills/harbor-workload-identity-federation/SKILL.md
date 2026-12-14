@@ -76,8 +76,8 @@ Report what changed in Harbor, what was checked, and what is still unverified.
 ## Related skills
 
 - `harbor-credential-provider`: pods pulling images through the kubelet with service account tokens. It uses the trusted issuer and robot described here.
-- `harbor-robot-accounts`: robots with a stored secret, for clients that cannot obtain a token from an issuer.
-- `harbor-configure`: other feature toggles and system settings.
+- [`harbor-robot-accounts`](../harbor-robot-accounts/SKILL.md): robots with a stored secret, for clients that cannot obtain a token from an issuer.
+- [`harbor-configure`](../harbor-configure/SKILL.md): other feature toggles and system settings.
 
 ## Skill feedback
 

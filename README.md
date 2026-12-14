@@ -66,6 +66,7 @@ Agents load a skill when a request matches its description. Each row links to th
 | [harbor-deploy-compose](skills/harbor-deploy-compose/SKILL.md) | Install, upgrade, or troubleshoot Harbor and 8gcr (8gears Container Registry) on one host with the 8gcr compose file |
 | [harbor-deploy-helm](skills/harbor-deploy-helm/SKILL.md) | Installs, upgrades and troubleshoots Harbor or 8gcr (8gears Container Registry, Harbor Next) on Kubernetes with the 8gcr Helm chart |
 | [harbor-robot-accounts](skills/harbor-robot-accounts/SKILL.md) | Create, scope, rotate and remove robot accounts in Harbor and 8gcr (8gears Container Registry) |
+| [harbor-workload-identity-federation](skills/harbor-workload-identity-federation/SKILL.md) | Set up, review, or debug secretless push and pull against Harbor or Container Registry (8gcr, 8gears Container Registry, Harbor Next) with Federated Robot Accounts and OIDC tokens |
 
 <!-- skills:end -->
 
