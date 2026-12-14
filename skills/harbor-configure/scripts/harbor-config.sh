@@ -48,6 +48,9 @@
 #                     passed to curl over stdin, never printed
 #   HARBOR_CACERT     optional. PEM file with the CA of a private TLS endpoint
 #   HARBOR_INSECURE   optional. 1 skips TLS verification (test instances only)
+#   HARBOR_ALLOW_HTTP optional. 1 allows an http:// HARBOR_URL. Credentials
+#                     and secret settings then travel unencrypted (local test
+#                     instances only)
 #
 # Needs: bash, curl, jq.
 #
@@ -63,7 +66,7 @@
 #                          and at least one readable key does not show the
 #                          new value
 #   status "refused"       exit 2. A key is locked or unknown. Nothing was sent
-#   status "http_error"    exit 1. Harbor answered 4xx or 5xx. Fields:
+#   status "http_error"    exit 1. Harbor answered 3xx, 4xx or 5xx. Fields:
 #                          http_status, errors, request_id
 #   status "usage_error"   exit 2. Bad arguments. Nothing was sent
 #   status "config_error"  exit 2. Missing environment or tool
@@ -73,7 +76,7 @@ set -euo pipefail
 set +x
 umask 077
 
-usage() { sed -n '3,70p' "$0" | sed 's/^# \{0,1\}//'; }
+usage() { sed -n '3,73p' "$0" | sed 's/^# \{0,1\}//'; }
 
 fail() {
   # fail STATUS EXIT MESSAGE
@@ -130,7 +133,10 @@ read_json_object() {
 printf '{}' >"$tmp/wanted"       # key -> raw wanted value
 printf '[]' >"$tmp/hidden"       # keys whose values must not be printed
 case "$action" in
-  get|features) ;;
+  get) ;;
+  features)
+    [ "$nwords" -eq 0 ] || fail usage_error 2 "features takes no argument"
+    ;;
   diff)
     [ "$nwords" -eq 1 ] || fail usage_error 2 "diff needs one FILE"
     read_json_object "${words[0]}" "$tmp/wanted"
@@ -176,6 +182,14 @@ case "$action" in
 esac
 
 [ -n "${HARBOR_URL:-}" ] || fail config_error 2 "HARBOR_URL is not set"
+case "$HARBOR_URL" in
+  https://*) ;;
+  http://*)
+    [ "${HARBOR_ALLOW_HTTP:-0}" = 1 ] \
+      || fail config_error 2 "HARBOR_URL is http://, which would send credentials and secret settings unencrypted. Use https://, or set HARBOR_ALLOW_HTTP=1 for a local test instance"
+    ;;
+  *) fail config_error 2 "HARBOR_URL must start with https:// or http://" ;;
+esac
 [ -n "${HARBOR_USER:-}" ] || fail config_error 2 "HARBOR_USER is not set"
 [ -n "${HARBOR_PASS:-}" ] || fail config_error 2 "HARBOR_PASS is not set"
 api="${HARBOR_URL%/}/api/v2.0"
@@ -215,7 +229,7 @@ http_error() {
 load_config() {
   # $tmp/current: {key: {value, editable}} as Harbor returns it
   call GET /configurations
-  [ "$code" -lt 400 ] || http_error
+  [ "$code" -lt 300 ] || http_error
   jq -ce 'if type == "object" then . else error("not an object") end' "$tmp/out" >"$tmp/current" 2>/dev/null \
     || fail http_error 1 "GET /configurations did not return a JSON object"
 }
@@ -305,7 +319,7 @@ case "$action" in
 
     jq -c '.body' "$tmp/plan" >"$tmp/body"
     call PUT /configurations "$tmp/body"
-    [ "$code" -lt 400 ] || http_error "a 400 that names a feature toggle means the key belongs to feature-set"
+    [ "$code" -lt 300 ] || http_error "a 400 that names a feature toggle means the key belongs to feature-set"
     load_config
     jq -c --slurpfile cur "$tmp/current" '
       $cur[0] as $c | .hidden as $hide
@@ -321,7 +335,7 @@ case "$action" in
 
   features)
     call GET /features
-    [ "$code" -lt 400 ] || http_error "404 here means the instance has no features API (older than 2.16, or upstream Harbor)"
+    [ "$code" -lt 300 ] || http_error "404 here means the instance has no features API (older than 2.16, or upstream Harbor)"
     jq -c '{status: "ok", action: "features", features: (.features // [])}' "$tmp/out"
     ;;
 
@@ -329,7 +343,7 @@ case "$action" in
     key=${words[0]}
     wanted=${words[1]}
     call GET /features
-    [ "$code" -lt 400 ] || http_error "404 here means the instance has no features API (older than 2.16, or upstream Harbor)"
+    [ "$code" -lt 300 ] || http_error "404 here means the instance has no features API (older than 2.16, or upstream Harbor)"
     jq -c --arg k "$key" '(.features // []) | map(select(.key == $k)) | first // empty' "$tmp/out" >"$tmp/feature"
     if [ ! -s "$tmp/feature" ]; then
       jq -cn --arg k "$key" '{status: "refused", action: "feature-set", message: "no such feature on this instance. Run features to list the keys", key: $k}'
@@ -350,9 +364,9 @@ case "$action" in
     fi
     jq -cn --argjson v "$wanted" '{enabled: $v}' >"$tmp/body"
     call PUT "/features/$(jq -rn --arg v "$key" '$v | @uri')" "$tmp/body"
-    [ "$code" -lt 400 ] || http_error "a 400 can be a disable guard: some features cannot be switched off while data depends on them"
+    [ "$code" -lt 300 ] || http_error "a 400 can be a disable guard: some features cannot be switched off while data depends on them"
     call GET /features
-    [ "$code" -lt 400 ] || http_error
+    [ "$code" -lt 300 ] || http_error
     now=$(jq -r --arg k "$key" '(.features // []) | map(select(.key == $k)) | first | .enabled' "$tmp/out")
     if [ "$now" = "$wanted" ]; then
       jq -cn --arg k "$key" --argjson from "$current" --argjson to "$wanted" \
@@ -367,7 +381,7 @@ case "$action" in
   ping-oidc)
     jq -cn --arg u "${words[0]}" --argjson v "$verify_cert" '{url: $u, verify_cert: $v}' >"$tmp/body"
     call POST /system/oidc/ping "$tmp/body"
-    [ "$code" -lt 400 ] || http_error "Harbor could not reach or verify the endpoint from where core runs"
+    [ "$code" -lt 300 ] || http_error "Harbor could not reach or verify the endpoint from where core runs"
     jq -cn --arg u "${words[0]}" '{status: "ok", action: "ping-oidc", result: {reachable: true, url: $u}}'
     ;;
 
@@ -377,7 +391,7 @@ case "$action" in
     else
       call POST /ldap/ping
     fi
-    [ "$code" -lt 400 ] || http_error "a 500 without a body was seen when no LDAP settings are stored"
+    [ "$code" -lt 300 ] || http_error "a 500 without a body was seen when no LDAP settings are stored"
     jq -c '{status: "ok", action: "ping-ldap", result: .}' "$tmp/out"
     ;;
 esac

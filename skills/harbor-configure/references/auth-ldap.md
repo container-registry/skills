@@ -6,7 +6,7 @@ Sources, read on 2026-12-14:
 - [Configure LDAP/AD Authentication](https://container-registry.com/docs/2.16/administration-manual/authentication-management/user-authentication/configure-ldap-ad-authentication/index.md)
 - [How LDAP/AD Authentication Works](https://container-registry.com/docs/2.16/administration-manual/authentication-management/user-authentication/how-ldap-ad-authentication-works/index.md)
 - `Configurations`, `LdapConf` and `/ldap/ping` in
-  [api/v2.0/swagger.yaml](https://github.com/container-registry/container-registry/blob/main/api/v2.0/swagger.yaml)
+  [api/v2.0/swagger.yaml](https://github.com/container-registry/container-registry/blob/f5387ea/api/v2.0/swagger.yaml)
   (container-registry/container-registry, commit `f5387ea`).
 
 Validation state: not validated against a directory server. On an 8gcr 2.16.1

@@ -6,10 +6,10 @@ Sources, read on 2026-12-14:
   It owns the table of feature keys, environment variables and defaults. Read
   it there; this file does not copy it.
 - `/features` and `/features/{feature_key}` in
-  [api/v2.0/swagger.yaml](https://github.com/container-registry/container-registry/blob/main/api/v2.0/swagger.yaml)
+  [api/v2.0/swagger.yaml](https://github.com/container-registry/container-registry/blob/f5387ea/api/v2.0/swagger.yaml)
   (container-registry/container-registry, commit `f5387ea`).
 - The troubleshooting table in the
-  [harbor-workload-identity-federation README](https://github.com/container-registry/harbor-workload-identity-federation/blob/main/README.md)
+  [harbor-workload-identity-federation README](https://github.com/container-registry/harbor-workload-identity-federation/blob/68395a9/README.md)
   (commit `68395a9`) for the 2.15 behaviour.
 - Read-only calls and refused requests against an 8gcr 2.16.1 test instance.
   No toggle was changed there.

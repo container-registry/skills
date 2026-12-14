@@ -57,7 +57,9 @@ References in this skill, and when to read them:
 1. Ask for system administrator credentials to be exported as `HARBOR_URL`,
    `HARBOR_USER` and `HARBOR_PASS` in the shell. Do not ask the user to paste
    a password, client secret or bind password into the chat. Secrets that
-   must be sent as settings go into a file, passed as `KEY=@path`.
+   must be sent as settings go into a file, passed as `KEY=@path`. The
+   script refuses an `http://` URL unless `HARBOR_ALLOW_HTTP=1` is set, which
+   is for local test instances only.
 2. Read first: `scripts/harbor-config.sh get` for the settings and
    `scripts/harbor-config.sh features` for the toggles. Run the script with
    `--help` for its commands; there is no need to read its source.

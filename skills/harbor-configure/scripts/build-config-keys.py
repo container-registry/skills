@@ -13,7 +13,9 @@ Usage:
                   <HARBOR_URL>/swagger.json.
   --source LABEL  text recorded in the header as the origin of the spec
   --check FILE    compare the generated text with FILE and exit 1 when
-                  they differ, without printing the table
+                  they differ, without printing the table. Without
+                  --source, the Source line of FILE is reused, so only
+                  the content is compared
 
 Output: Markdown on stdout, diagnostics on stderr.
 Exit codes: 0 ok, 1 --check found a difference, 2 bad input.
@@ -32,20 +34,42 @@ import json
 import sys
 
 
+class InputError(Exception):
+    """Bad input. main() prints the message and exits 2."""
+
+
 def load(path):
-    text = sys.stdin.read() if path == "-" else open(path, encoding="utf-8").read()
+    try:
+        text = sys.stdin.read() if path == "-" else open(path, encoding="utf-8").read()
+    except OSError as exc:
+        raise InputError(f"cannot read {path}: {exc.strerror}") from exc
     try:
         return json.loads(text)
     except ValueError:
         pass
     try:
         import yaml
-    except ImportError:
-        sys.exit(
+    except ImportError as exc:
+        raise InputError(
             "input is not JSON and PyYAML is not installed. "
             "Run with 'uv run', or convert the spec to JSON first."
-        )
-    return yaml.safe_load(text)
+        ) from exc
+    try:
+        return yaml.safe_load(text)
+    except yaml.YAMLError as exc:
+        raise InputError(f"{path} is neither JSON nor YAML: {exc}") from exc
+
+
+def source_line(path):
+    """Return the Source label recorded in an existing table, or None."""
+    try:
+        with open(path, encoding="utf-8") as handle:
+            for line in handle:
+                if line.startswith("Source: "):
+                    return line[len("Source: "):].rstrip("\n")
+    except OSError as exc:
+        raise InputError(f"cannot read {path}: {exc.strerror}") from exc
+    return None
 
 
 def cell(text):
@@ -56,7 +80,7 @@ def build(spec, source):
     definitions = spec.get("definitions", {})
     writable = definitions.get("Configurations", {}).get("properties")
     if not writable:
-        sys.exit("spec has no definitions.Configurations.properties")
+        raise InputError("spec has no definitions.Configurations.properties")
     readable = definitions.get("ConfigurationsResponse", {}).get("properties", {})
     read_only = sorted(set(readable) - set(writable))
     out = [
@@ -91,20 +115,21 @@ def build(spec, source):
     return "\n".join(out) + "\n"
 
 
-def main():
-    parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    parser.add_argument("spec")
-    parser.add_argument("--source", default="not recorded")
-    parser.add_argument("--check", metavar="FILE")
-    args = parser.parse_args()
-
+def run(args):
     spec = load(args.spec)
     if not isinstance(spec, dict):
-        sys.exit("input is not a swagger spec")
-    text = build(spec, args.source)
+        raise InputError("input is not a swagger spec")
+
+    source = args.source
+    if source is None and args.check:
+        source = source_line(args.check)
+    text = build(spec, source or "not recorded")
 
     if args.check:
-        current = open(args.check, encoding="utf-8").read()
+        try:
+            current = open(args.check, encoding="utf-8").read()
+        except OSError as exc:
+            raise InputError(f"cannot read {args.check}: {exc.strerror}") from exc
         if current != text:
             print(f"{args.check} differs from the generated table", file=sys.stderr)
             return 1
@@ -112,6 +137,19 @@ def main():
         return 0
     sys.stdout.write(text)
     return 0
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    parser.add_argument("spec")
+    parser.add_argument("--source")
+    parser.add_argument("--check", metavar="FILE")
+    args = parser.parse_args()
+    try:
+        return run(args)
+    except InputError as exc:
+        print(exc, file=sys.stderr)
+        return 2
 
 
 if __name__ == "__main__":

@@ -128,7 +128,8 @@ class HarborConfigScript(unittest.TestCase):
         self.dir = Path(self.tmp.name)
 
     def run_script(self, *args, env=None):
-        base = {"PATH": os.environ["PATH"], "HARBOR_URL": self.url, "HARBOR_USER": USER, "HARBOR_PASS": PASSWORD}
+        base = {"PATH": os.environ["PATH"], "HARBOR_URL": self.url, "HARBOR_ALLOW_HTTP": "1",
+                "HARBOR_USER": USER, "HARBOR_PASS": PASSWORD}
         base.update(env or {})
         base = {k: v for k, v in base.items() if v is not None}
         proc = subprocess.run(["bash", str(SCRIPT), *args], env=base, capture_output=True, text=True, timeout=60)
@@ -302,6 +303,17 @@ class HarborConfigScript(unittest.TestCase):
             proc = self.run_script("get", env={name: None})
             self.assertEqual(proc.returncode, 2, name)
             self.assertEqual(json.loads(proc.stdout)["status"], "config_error", name)
+        self.assertEqual(FakeHarbor.seen, [])
+
+    def test_plain_http_needs_opt_in(self):
+        proc = self.run_script("get", env={"HARBOR_ALLOW_HTTP": None})
+        self.assertEqual(proc.returncode, 2)
+        self.assertEqual(json.loads(proc.stdout)["status"], "config_error")
+        self.assertEqual(FakeHarbor.seen, [])
+
+    def test_features_takes_no_argument(self):
+        proc = self.run_script("features", "enable_model_sync")
+        self.assertEqual(proc.returncode, 2)
         self.assertEqual(FakeHarbor.seen, [])
 
     def test_network_error(self):

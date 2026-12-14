@@ -7,7 +7,7 @@ Sources, read on 2026-12-14:
 - [OIDC configuration for Azure AD](https://container-registry.com/docs/2.16/administration-manual/authentication-management/user-authentication/oidc-authentication/oidc-configuration-for-azure-ad/index.md)
 - [OIDC Configuration for Google Workspaces](https://container-registry.com/docs/2.16/administration-manual/authentication-management/user-authentication/oidc-authentication/oidc-configuration-for-google-workspaces/index.md)
 - `Configurations` and `/system/oidc/ping` in
-  [api/v2.0/swagger.yaml](https://github.com/container-registry/container-registry/blob/main/api/v2.0/swagger.yaml)
+  [api/v2.0/swagger.yaml](https://github.com/container-registry/container-registry/blob/f5387ea/api/v2.0/swagger.yaml)
   (container-registry/container-registry, commit `f5387ea`).
 
 Validation state: `ping-oidc` was run against an 8gcr 2.16.1 test instance

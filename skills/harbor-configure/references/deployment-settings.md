@@ -12,7 +12,7 @@ Sources, read on 2026-12-14:
   in the upstream docs, section "Set Configuration Items Using An Environment
   Variable".
 - "Custom Configuration via toEnvVars" and the `core.*` rows in the
-  [chart README](https://github.com/container-registry/container-registry/blob/main/deploy/chart/README.md)
+  [chart README](https://github.com/container-registry/container-registry/blob/f5387ea/deploy/chart/README.md)
   (container-registry/container-registry, commit `f5387ea`).
 
 Nothing in this file was changed on a live instance for this skill. It is a
