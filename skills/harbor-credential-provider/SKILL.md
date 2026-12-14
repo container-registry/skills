@@ -60,8 +60,8 @@ Steps 1 and 2 do not prove a pull works: they do not look at the kubelet's flags
 
 ## Related skills
 
-- `harbor-workload-identity-federation`: trusted issuers, claim rules and token debugging in depth, CI platforms, and Flux's own pulls.
-- `harbor-robot-accounts`: robots with a stored secret and `imagePullSecrets`, for clusters where this plugin cannot be installed.
+- [`harbor-workload-identity-federation`](../harbor-workload-identity-federation/SKILL.md): trusted issuers, claim rules and token debugging in depth, CI platforms, and Flux's own pulls.
+- [`harbor-robot-accounts`](../harbor-robot-accounts/SKILL.md): robots with a stored secret and `imagePullSecrets`, for clusters where this plugin cannot be installed.
 
 ## Skill feedback
 
