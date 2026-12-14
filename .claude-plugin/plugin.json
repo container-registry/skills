@@ -1,0 +1,10 @@
+{
+  "name": "container-registry",
+  "description": "Deploy, configure, and operate Harbor and Container Registry.",
+  "version": "0.1.0",
+  "author": { "name": "Container Registry", "url": "https://container-registry.com/" },
+  "homepage": "https://container-registry.com/docs/",
+  "repository": "https://github.com/container-registry/skills",
+  "license": "Apache-2.0",
+  "keywords": ["harbor", "container-registry", "8gcr", "oci", "registry"]
+}

@@ -1,0 +1,13 @@
+# External link check for skills and the root docs.
+# Skills link container-registry.com docs and public GitHub repositories, so
+# the check is limited to those hosts. Relative links are checked offline by
+# .github/scripts/validate_skills.py.
+include = ['^https://(www\.)?container-registry\.com/', '^https://github\.com/']
+exclude = [
+  # Needs a logged-in GitHub session.
+  '^https://github\.com/container-registry/skills/issues/new',
+]
+accept = ['200..=299', '429']
+max_retries = 3
+timeout = 30
+no_progress = true
