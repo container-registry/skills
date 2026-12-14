@@ -28,13 +28,18 @@ Two images behave differently:
 
 ## Steps
 
+The commands are written for Docker. On a Podman host use `podman compose`
+in their place.
+
 1. Put the CA certificate, PEM encoded, in `deploy/compose/config/ca/`. Make it
    world-readable (`chmod 644`), because the containers run as UID 10000.
 2. Copy the override from the compose README section "Private CA Certificates"
    into `docker-compose.override.yaml` next to `docker-compose.yaml`. Compose
    loads that file name automatically. Use the README of the checked-out tag.
-3. Make the service list in the override match the compose file. Run
-   `docker compose config --services` and keep only names it prints. See the
+3. Make the service list in the override match the compose file. List the
+   services of the base file alone, because the override adds its own:
+   `docker compose -f docker-compose.yaml config --services`. Remove every
+   service block from the override whose name is not in that list. See the
    first pitfall below.
 4. Check the merge with `docker compose config --quiet`.
 5. Ask the user, then restart the services so they read the certificate:
@@ -46,7 +51,7 @@ Two images behave differently:
   that service. The README on `main` still lists `registryctl` in the override,
   while the `main` compose file has no such service. Merging the two yields a
   `registryctl` service with a volume and no image. Remove the `registryctl`
-  line when `docker compose config --services` does not print it. Report the
+  line when the base file's service list does not contain it. Report the
   mismatch to the user as a docs issue in the upstream repository.
 - Mount the CA directory at `/etc/harbor/ca`. Do not mount a volume over
   `/etc/ssl/certs`, which holds the public bundle. `dockerfile/README.md` asks

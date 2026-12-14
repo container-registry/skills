@@ -110,8 +110,14 @@ def _write_stub(directory: Path, name: str, body: str) -> None:
     path.chmod(path.stat().st_mode | stat.S_IXUSR | stat.S_IXGRP | stat.S_IXOTH)
 
 
-@unittest.skipUnless(shutil.which("jq") and shutil.which("bash"), "jq and bash are required")
 class ScriptTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls) -> None:
+        # Fail instead of skipping: a run without these tools tests nothing.
+        for tool in ("bash", "jq"):
+            if not shutil.which(tool):
+                raise RuntimeError(f"{tool} is required to run these tests")
+
     def setUp(self) -> None:
         self.tmp = Path(tempfile.mkdtemp())
         self.addCleanup(shutil.rmtree, self.tmp, ignore_errors=True)
@@ -217,6 +223,28 @@ class ScriptTests(unittest.TestCase):
         self.assertEqual(out["status"], "ready")
         self.assertEqual(out["todo"], [])
 
+    def test_init_quoted_empty_secrets_are_empty(self) -> None:
+        (self.dir / ".env").write_text(
+            "HARBOR_TAG=v0.0.0\nEXT_ENDPOINT=http://localhost\nTLS_CERT=/dev/null\nTLS_KEY=/dev/null\n"
+            'HARBOR_ADMIN_PASSWORD=""\nCORE_SECRET=\'\'\nJOBSERVICE_SECRET=\nDB_PASSWORD="kept"\n')
+        _, out = self.run_script("init-compose.sh", "--dir", str(self.dir))
+        self.assertEqual(out["status"], "needs_input")
+        todo = " | ".join(out["todo"])
+        for key in ("HARBOR_ADMIN_PASSWORD", "CORE_SECRET", "JOBSERVICE_SECRET"):
+            self.assertIn(f"{key} is empty", todo)
+        self.assertNotIn("DB_PASSWORD", todo)
+        _, out = self.run_script("init-compose.sh", "--dir", str(self.dir), "--fill-secrets")
+        self.assertEqual(
+            out["secretsFilled"], ["HARBOR_ADMIN_PASSWORD", "CORE_SECRET", "JOBSERVICE_SECRET"])
+        self.assertEqual(out["status"], "ready")
+        self.assertIn('DB_PASSWORD="kept"', (self.dir / ".env").read_text())
+
+    def test_init_tls_path_must_be_a_file(self) -> None:
+        (self.dir / "certs").mkdir()
+        (self.dir / ".env").write_text(f"HARBOR_TAG=v0.0.0\nTLS_CERT={self.dir / 'certs'}\n")
+        _, out = self.run_script("init-compose.sh", "--dir", str(self.dir))
+        self.assertIn("TLS_CERT points at a file that does not exist", out["todo"])
+
     def test_init_image_repo_needs_trailing_slash(self) -> None:
         (self.dir / ".env").write_text("IMAGE_REPO=registry.test/8gcr\nHARBOR_TAG=v0.0.0\n")
         _, out = self.run_script("init-compose.sh", "--dir", str(self.dir))
@@ -243,6 +271,23 @@ class ScriptTests(unittest.TestCase):
         self.assertIn("https://h.test/api/v2.0/health", self.calls())
         for line in self.calls().splitlines():
             self.assertNotRegex(line, r"^docker (login|push|tag|pull)")
+            if line.startswith("curl"):
+                self.assertTrue(line.startswith("curl -q "), line)
+                self.assertNotRegex(
+                    line,
+                    r" (?:-X|--request|-d|--data(?:-[a-z-]+)?|-F|--form(?:-string)?"
+                    r"|-T|--upload-file|-u|--user)(?:[ =]|$)",
+                )
+
+    def test_verify_relative_dir(self) -> None:
+        full_env = dict(os.environ)
+        full_env["PATH"] = f"{self.bin}{os.pathsep}{full_env['PATH']}"
+        full_env["STUB_LOG"] = str(self.log)
+        proc = subprocess.run(
+            ["bash", str(SCRIPTS / "verify.sh"), "--url", "http://h", "--dir", "compose"],
+            capture_output=True, text=True, env=full_env, cwd=self.tmp, check=False)
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        self.assertIn(f"-f {self.dir}/docker-compose.yaml ps", self.calls())
 
     def test_verify_unhealthy_container(self) -> None:
         proc, out = self.run_script(
@@ -263,6 +308,13 @@ class ScriptTests(unittest.TestCase):
         self.assertEqual(proc.returncode, 1)
         detail = next(c["detail"] for c in out["checks"] if c["name"] == "health")
         self.assertIn("database", detail)
+
+    def test_verify_health_without_components_fails(self) -> None:
+        for body in ('{"status":"healthy"}', '{"status":"healthy","components":[]}',
+                     '{"status":"healthy","components":"x"}'):
+            proc, out = self.run_script("verify.sh", "--url", "http://h", STUB_HEALTH=body)
+            self.assertEqual(proc.returncode, 1, body)
+            self.assertEqual(self.checks(out)["health"], "fail", body)
 
     def test_verify_compose_command_and_env_file(self) -> None:
         _write_stub(self.bin, "podman", DOCKER_STUB.replace("docker ", "podman "))

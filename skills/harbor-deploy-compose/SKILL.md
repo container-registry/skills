@@ -2,7 +2,7 @@
 name: harbor-deploy-compose
 description: Install, run, upgrade, or troubleshoot Harbor (8gcr, 8gears Container Registry, Harbor Next) on a single host with Docker Compose or Podman Compose from the 8gcr compose file. Use for local test instances with task dev:release:up, production single-host installs, .env setup, HARBOR_TAG and IMAGE_REPO, TLS certificates, token_service_key.pem and secret_key generation, private CA certificates, the bundled PostgreSQL major upgrade, and registry proxy settings. Use harbor-deploy-helm for Kubernetes installs.
 license: Apache-2.0
-compatibility: Needs git, openssl, jq and Docker Compose or Podman Compose. Verification also needs curl.
+compatibility: Needs git, openssl, jq and Docker Compose or Podman Compose. Verification also needs curl. The local test shortcut needs Task.
 ---
 
 # Deploy Harbor with the 8gcr compose file
@@ -42,6 +42,11 @@ pick the matching page from [llms.txt](https://container-registry.com/llms.txt).
 
 ## Workflow
 
+The commands below are written for Docker. On a Podman host use
+`podman compose` wherever they say `docker compose`, and pass
+`--compose-cmd "podman compose"` (and `--cli podman` for the push test) to
+`scripts/verify.sh`.
+
 1. Inspect what exists. Run `docker compose version` (or `podman compose version`)
    and compare with the prerequisites in the compose README. Look for an
    existing checkout, `.env`, `config/secret_key` and volumes
@@ -69,8 +74,9 @@ pick the matching page from [llms.txt](https://container-registry.com/llms.txt).
    task dev:release:up IMAGE_REPO=8gears.container-registry.com/8gcr/ TAG=<tag>
    ```
 
-   This runs in the foreground and removes the containers when it exits, so
-   start it as a background job. It serves `http://localhost` on port 80 with
+   This needs [Task](https://taskfile.dev/). Without it, use the "Manual Start"
+   commands in the same README. The task runs in the foreground and removes the
+   containers when it exits, so start it as a background job. It serves `http://localhost` on port 80 with
    the publicly known `admin` / `Harbor12345` login, which is acceptable on a
    developer machine and nowhere else.
 5. For a real install, prepare the directory:
@@ -139,6 +145,7 @@ trust a private CA for OIDC, LDAP, S3 or a replication target.
 
 ```bash
 scripts/verify.sh --dir <checkout>/deploy/compose --url <EXT_ENDPOINT>
+# Podman: add --compose-cmd "podman compose"
 ```
 
 It runs `docker compose ps`, then reads `/api/v2.0/health` and

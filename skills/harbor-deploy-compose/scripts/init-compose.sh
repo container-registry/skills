@@ -76,7 +76,10 @@ umask 077
 cd "$DIR"
 
 env_value() { # key -> value of the last uncommented KEY= line, may be empty
-  sed -n "s/^$1=//p" .env | tail -n 1
+  # One layer of matching quotes is removed, as Compose does, so KEY="" and
+  # KEY='' count as empty.
+  sed -n "s/^$1=//p" .env | tail -n 1 |
+    sed -e 's/[[:space:]]*$//' -e 's/^"\(.*\)"$/\1/' -e "s/^'\(.*\)'\$/\1/"
 }
 
 # 1. .env
@@ -122,9 +125,9 @@ fi
 FILLED="[]"
 if [ "$FILL_SECRETS" -eq 1 ]; then
   for key in "${REQUIRED_SECRETS[@]}"; do
-    if grep -q "^$key=$" .env; then
+    if grep -q "^$key=" .env && [ -z "$(env_value "$key")" ]; then
       value="$(openssl rand -hex 32)"
-      sed "s/^$key=$/$key=$value/" .env >.env.tmp
+      sed "s/^$key=.*$/$key=$value/" .env >.env.tmp
       chmod 600 .env.tmp
       mv .env.tmp .env
       unset value
@@ -165,7 +168,7 @@ for key in TLS_CERT TLS_KEY; do
   case "$path" in
     "") ;; # the compose file falls back to ./config/certs
     /dev/null) ;;
-    *) [ -e "$path" ] || add_todo "$key points at a file that does not exist" ;;
+    *) [ -f "$path" ] || add_todo "$key points at a file that does not exist" ;;
   esac
 done
 

@@ -21,11 +21,13 @@ those pieces.
 ## What to find out first
 
 Run these in the existing checkout, with the old compose file still in place.
+The commands are written for Docker. On a Podman host use `podman compose` in
+their place.
 
 | Question | How |
 |---|---|
 | Which tag is checked out, which is the target | `git describe --tags`, then the tag list from the skill's step 2 |
-| Which PostgreSQL major holds the data | `docker compose exec postgresql postgres --version` |
+| Which PostgreSQL major holds the data | `docker compose exec -T postgresql postgres --version` |
 | Which PostgreSQL major the target compose file runs | The `image:` of the `postgresql` service in the target `docker-compose.yaml` |
 | Does `config/secret_key` exist | `ls -l config/secret_key` |
 | Does the old file have a `registryctl` service and the target not | `grep -n registryctl docker-compose.yaml` in both |

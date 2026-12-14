@@ -45,7 +45,11 @@ Checks a Harbor instance started from the 8gcr compose file.
   --env-file FILE      env file to pass to compose (default: compose picks .env)
   --compose-cmd CMD    compose command (default: "docker compose"),
                        for example "podman compose"
-  --insecure           skip TLS verification (self-signed test certificates)
+  --insecure           skip TLS verification (self-signed test certificates).
+                       For the push test this only reaches podman. Docker
+                       needs the registry in the daemon's insecure-registries
+                       or its CA trusted on the host; this script cannot set
+                       that.
 
 Push test, off by default because it writes to the registry:
   --push-test          log in, push SOURCE to PROJECT/skl-verify, pull it back
@@ -99,6 +103,7 @@ command -v curl >/dev/null 2>&1 || die "curl is required"
 [ -n "$URL" ] || die "--url is required"
 if [ -n "$DIR" ]; then
   [ -f "$DIR/docker-compose.yaml" ] || die "no docker-compose.yaml in $DIR"
+  DIR="$(cd "$DIR" && pwd)"
 fi
 if [ "$PUSH_TEST" -eq 1 ]; then
   [ -n "$SOURCE_IMAGE" ] || die "--push-test needs --image"
@@ -130,7 +135,8 @@ tail_of() { # file
 fetch() { # path outfile
   local args=(-sS --max-time 20 -o "$2" -w '%{http_code}')
   if [ "$INSECURE" -eq 1 ]; then args+=(-k); fi
-  curl "${args[@]}" "$URL$1" 2>"$WORK/curl.err" || true
+  # -q first: ignore a user's .curlrc, which could add credentials or a method
+  curl -q "${args[@]}" "$URL$1" 2>"$WORK/curl.err" || true
 }
 
 # 1. Containers
@@ -159,10 +165,13 @@ fi
 HEALTH=""
 code="$(fetch /api/v2.0/health "$WORK/health.json")"
 if [ "$code" = "200" ] && jq -e . "$WORK/health.json" >/dev/null 2>&1; then
-  HEALTH="$(jq -r '.status // empty' "$WORK/health.json")"
-  unhealthy="$(jq -r '[.components[]? | select(.status != "healthy") | .name] | join(",")' "$WORK/health.json")"
-  if [ "$HEALTH" = "healthy" ] && [ -z "$unhealthy" ]; then
+  HEALTH="$(jq -r '.status? // empty' "$WORK/health.json" 2>/dev/null || true)"
+  unhealthy="$(jq -r '[.components[]? | select(.status != "healthy") | .name] | join(",")' "$WORK/health.json" 2>/dev/null || true)"
+  if [ "$HEALTH" = "healthy" ] && [ -z "$unhealthy" ] &&
+    jq -e '(.components | type == "array") and (.components | length > 0)' "$WORK/health.json" >/dev/null 2>&1; then
     add_check "health" "pass" "$(jq -r '[.components[]?.name] | join(",")' "$WORK/health.json")"
+  elif [ "$HEALTH" = "healthy" ] && [ -z "$unhealthy" ]; then
+    add_check "health" "fail" "response lists no components"
   else
     add_check "health" "fail" "status ${HEALTH:-unknown}, not healthy: ${unhealthy:-unknown}"
   fi
@@ -186,9 +195,12 @@ if [ "$PUSH_TEST" -eq 0 ]; then
 else
   tls_flag=()
   cli_version="$("$CLI" --version 2>/dev/null || true)"
-  case "$cli_version" in
-    *[Pp]odman*) if [ "$INSECURE" -eq 1 ]; then tls_flag=(--tls-verify=false); fi ;;
-  esac
+  if [ "$INSECURE" -eq 1 ]; then
+    case "$cli_version" in
+      *[Pp]odman*) tls_flag=(--tls-verify=false) ;;
+      *) echo "verify: --insecure does not change $CLI; the daemon must already trust or allow $REGISTRY" >&2 ;;
+    esac
+  fi
   target="$REGISTRY/$PROJECT/skl-verify:$(date -u +%Y%m%d%H%M%S)"
   user="${HARBOR_USERNAME:-admin}"
   if printf '%s' "$HARBOR_PASSWORD" |
