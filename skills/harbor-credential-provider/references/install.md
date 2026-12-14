@@ -12,15 +12,23 @@ The chart runs a privileged DaemonSet. On each node it copies the binary onto th
 
 ## Install
 
+Set the four values first. `RELEASE` is the existing release name when `helm list -n kube-system` shows one, including the old name `credential-provider-harbor`. Use `harbor-credential-provider` only for a fresh install: a second release next to an old one leaves two DaemonSets that both install to every node.
+
 ```bash
-helm upgrade --install harbor-credential-provider \
+RELEASE=harbor-credential-provider   # or the release name helm list shows
+PROFILE=generic                      # see distributions.md
+REGISTRY_HOST=harbor.example.com     # host[:port] exactly as in image names
+AUDIENCE=harbor.example.com          # the trusted issuer's audience
+
+helm upgrade --install "$RELEASE" \
   oci://8gears.container-registry.com/8gcr/harbor-credential-provider \
   --namespace kube-system \
-  --set profile=<profile> \
-  --set registry.host=<registry host> \
-  --set registry.audience=<audience>
+  --set "profile=$PROFILE" \
+  --set "registry.host=$REGISTRY_HOST" \
+  --set "registry.audience=$AUDIENCE"
 
-kubectl rollout status daemonset/harbor-credential-provider -n kube-system
+kubectl rollout status daemonset -n kube-system \
+  -l app.kubernetes.io/name=harbor-credential-provider
 ```
 
 `registry.host` is the only required value. `registry.audience` defaults to it and must equal the trusted issuer's audience. `registry.matchImages` defaults to the host. Read the chart README's values tables for the rest instead of guessing keys. The values schema rejects the common mistakes at install time: an unknown profile, `custom` without paths, a relative host path.
@@ -42,7 +50,7 @@ An upgrade is a rolling update, one node at a time. Repeating `helm upgrade` wit
 kubectl logs -n kube-system -l app.kubernetes.io/name=harbor-credential-provider --tail=20
 ```
 
-A release installed under the old name `credential-provider-harbor` should keep its release name on upgrade. Installing under the new name next to it leaves two DaemonSets that both install to every node. Read "Upgrading from credential-provider-harbor" in the chart README.
+A release installed under the old name `credential-provider-harbor` keeps its release name on upgrade, which is why the install block takes `RELEASE` from `helm list`. Read "Upgrading from credential-provider-harbor" in the chart README for what the installer migrates on each node.
 
 ## Do not move the marker to tmpfs
 

@@ -2,6 +2,8 @@
 
 Sources, read 2026-12-14 at commit `68395a9`: [chart README, "Uninstalling"](https://github.com/container-registry/harbor-workload-identity-federation/blob/main/deploy/helm/harbor-credential-provider/README.md#uninstalling) and the per-distribution pages under [examples/kubernetes](https://github.com/container-registry/harbor-workload-identity-federation/blob/main/examples/kubernetes/README.md).
 
+This file is for chart installs. On Talos there is no release and nothing an installer wrote: follow the "Uninstall" section in [talos.md](talos.md).
+
 Removing the plugin changes how every node pulls from the registry. Ask the user before starting, and make sure workloads have `imagePullSecrets` or another credential path first, or their next pull fails.
 
 ## What `helm uninstall` does
@@ -21,6 +23,7 @@ The order matters: entry out, restart, then delete. The kubelet reads the creden
 
 The paths for each profile are in the chart README's "What stays on a node" table, and each distribution page carries the steps filled in. Read them there. Points that differ:
 
+- k3d: a node is a container with no init system, so step 3 cannot run inside it. Restart the node container or the cluster from the machine running k3d, as after the install, and only then delete the binary.
 - EKS shares its config file with `ecr-credential-provider`. Remove only the Harbor entry, never the file. No drop-in was written there.
 - AKS has a `KUBELET_FLAGS` edit in `/etc/default/kubelet` on top of the drop-in.
 - SKS: removing its drop-in puts the `ExecStart` from `sks.conf` back.

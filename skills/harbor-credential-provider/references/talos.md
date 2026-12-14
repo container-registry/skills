@@ -36,4 +36,12 @@ Follow the upstream page for the commands. It pins image digests and schematic I
 - The factory answering `official extension ... is not available for Talos version ...` means the release predates the catalog entry. Use the `imager` route.
 - Do not hand-build a `FROM scratch` extension image. The upstream page explains the supported way to build an unreleased version.
 
+## Uninstall
+
+Removal is the same declarative steps in reverse. The upstream page has the commands.
+
+1. Delete the node audience RBAC.
+2. Remove `credentialProviderConfig` from the machine config with a `talosctl patch mc`. The kubelet stops calling the provider.
+3. Optionally upgrade to an image built from a schematic without the extension. That is another reboot. Leaving the extension installed is harmless once the kubelet no longer points at it.
+
 The Harbor side is the same as for any cluster: [harbor-side.md](harbor-side.md), usually in manual mode for private clusters.

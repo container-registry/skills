@@ -17,24 +17,31 @@ from pathlib import Path
 SCRIPT = Path(__file__).resolve().parent.parent / "scripts" / "k8s-wif.sh"
 
 KUBECTL_STUB = """#!/usr/bin/env bash
-# Serves fixtures by subcommand. Every call is appended to $FIXTURES/calls.
+# Serves fixtures by subcommand. Every call is appended to $FIXTURES/calls,
+# and every SubjectAccessReview body to $FIXTURES/reviews.
 echo "$*" >> "$FIXTURES/calls"
+if [ "$1" = "--context" ]; then shift 2; fi
 serve() { [ -f "$FIXTURES/$1" ] || { echo "error: $1 unavailable" >&2; exit 1; }; cat "$FIXTURES/$1"; }
 case "$1 $2" in
   "version -o") serve version.json ;;
   "get --raw")
     case "$3" in
       /.well-known/openid-configuration) serve discovery.json ;;
-      *) serve jwks.json ;;
+      /openid/v1/jwks) serve jwks.json ;;
+      *) echo "error: unexpected raw path $3" >&2; exit 1 ;;
     esac ;;
   "get nodes") serve nodes.json ;;
   "get daemonset") serve daemonsets.json ;;
-  "auth can-i")
-    echo "Warning: resource 'x' is not namespace scoped" >&2
-    node=""
-    for arg in "$@"; do case "$arg" in --as=system:node:*) node="${arg#--as=system:node:}" ;; esac; done
-    if grep -qx "$node" "$FIXTURES/denied" 2>/dev/null; then echo no; exit 1; fi
-    echo yes ;;
+  "create -f")
+    [ -f "$FIXTURES/reviews-forbidden" ] && { echo "error: forbidden" >&2; exit 1; }
+    body=$(cat)
+    echo "$body" | tr -d '\\n' >> "$FIXTURES/reviews"; echo >> "$FIXTURES/reviews"
+    node=$(echo "$body" | sed -n 's/.*"user": *"system:node:\\([^"]*\\)".*/\\1/p' | head -1)
+    if grep -qx "$node" "$FIXTURES/denied" 2>/dev/null; then
+      echo '{"status": {"allowed": false}}'
+    else
+      echo '{"status": {"allowed": true}}'
+    fi ;;
   *) echo "error: unexpected call: $*" >&2; exit 1 ;;
 esac
 """
@@ -96,12 +103,30 @@ class K8sWifTest(unittest.TestCase):
         self.assertEqual([n["may_request_audience"] for n in out["nodes"]], ["yes", "yes"])
         self.assertIn("live kubelet flags", out["not_checked"])
 
-    def test_can_i_runs_as_the_node(self):
+    def reviews(self):
+        return [json.loads(line) for line in
+                (self.fixtures / "reviews").read_text().splitlines() if line.strip()]
+
+    def test_review_runs_as_the_node(self):
         self.check(AUDIENCE="harbor.example.test")
-        call = next(c for c in self.calls() if c.startswith("auth can-i") and "node-b" in c)
-        self.assertIn("request-serviceaccounts-token-audience harbor.example.test", call)
-        self.assertIn("--as=system:node:node-b", call)
-        self.assertIn("--as-group=system:nodes", call)
+        spec = self.reviews()[1]["spec"]
+        self.assertEqual(spec["user"], "system:node:node-b")
+        self.assertIn("system:nodes", spec["groups"])
+        self.assertEqual(spec["resourceAttributes"], {
+            "verb": "request-serviceaccounts-token-audience", "group": "",
+            "resource": "harbor.example.test"})
+
+    def test_audience_with_slashes_is_one_resource(self):
+        out = self.check(AUDIENCE="https://harbor.example.test/v2")
+        self.assertEqual(out["status"], "ready")
+        self.assertEqual(self.reviews()[0]["spec"]["resourceAttributes"]["resource"],
+                         "https://harbor.example.test/v2")
+
+    def test_review_not_permitted_is_unknown(self):
+        (self.fixtures / "reviews-forbidden").write_text("")
+        out = self.check(AUDIENCE="harbor.example.test")
+        self.assertEqual(out["status"], "audience_unknown")
+        self.assertEqual(out["nodes"][0]["may_request_audience"], "unknown")
 
     def test_audience_denied_on_one_node(self):
         (self.fixtures / "denied").write_text("node-b\n")
@@ -114,7 +139,7 @@ class K8sWifTest(unittest.TestCase):
         self.assertEqual(out["status"], "ready")
         self.assertFalse(out["audience_checked"])
         self.assertIsNone(out["audience"])
-        self.assertFalse(any(c.startswith("auth can-i") for c in self.calls()))
+        self.assertFalse(any(c.startswith("create") for c in self.calls()))
 
     def test_not_installed(self):
         self.fixture("daemonsets.json", {"items": []})
@@ -140,9 +165,31 @@ class K8sWifTest(unittest.TestCase):
         self.assertEqual(out["status"], "kubectl_error")
         self.assertIn("unavailable", out["detail"])
 
+    def test_daemonset_selecting_no_node_is_not_ready(self):
+        self.fixture("daemonsets.json", {"items": [{
+            "metadata": {"name": "harbor-credential-provider"},
+            "status": {"desiredNumberScheduled": 0, "numberReady": 0,
+                       "updatedNumberScheduled": 0}}]})
+        self.assertEqual(self.check(AUDIENCE="a")["status"], "no_pods_scheduled")
+
     def test_namespace_and_context_are_passed(self):
-        self.check(NAMESPACE="plugins", KUBE_CONTEXT="prod")
-        self.assertTrue(all(c.startswith("--context prod ") for c in self.calls()))
+        out = self.check(NAMESPACE="plugins", KUBE_CONTEXT="prod", AUDIENCE="a")
+        self.assertEqual(out["status"], "ready")
+        self.assertEqual(out["namespace"], "plugins")
+        calls = self.calls()
+        self.assertTrue(all(c.startswith("--context prod ") for c in calls))
+        daemonset_call = next(c for c in calls if " get daemonset " in c)
+        self.assertIn("-n plugins", daemonset_call)
+
+    def test_jwks_comes_from_the_api_server_when_jwks_uri_is_external(self):
+        self.fixture("discovery.json", {
+            "issuer": "https://oidc.example.test/id/ABC",
+            "jwks_uri": "https://oidc.example.test/id/ABC/keys"})
+        out = json.loads(self.run_script("issuer").stdout)
+        self.assertEqual(out["status"], "ok")
+        self.assertEqual(out["jwks_uri"], "https://oidc.example.test/id/ABC/keys")
+        self.assertIn("get --raw /openid/v1/jwks", self.calls())
+        self.assertFalse(any("/id/ABC/keys" in c for c in self.calls()))
 
     def test_issuer(self):
         out = json.loads(self.run_script("issuer").stdout)

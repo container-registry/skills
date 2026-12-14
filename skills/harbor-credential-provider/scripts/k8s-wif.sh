@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 #
 # Read what a cluster offers for secretless pulls from Harbor with
-# harbor-credential-provider. Read-only: kubectl get, version and auth can-i.
-# It changes nothing on the cluster and never talks to Harbor.
+# harbor-credential-provider. It runs kubectl get and version, and sends
+# SubjectAccessReview requests, which the API server answers without storing
+# anything. It changes nothing on the cluster and never talks to Harbor.
 #
 # Usage:
 #   k8s-wif.sh check         version, issuer, node audience RBAC, install state
@@ -26,7 +27,11 @@
 #   kubectl_error        the API server did not answer; detail has the reason
 #   unsupported_version  Kubernetes is older than 1.34, the chart will not install
 #   not_installed        no harbor-credential-provider DaemonSet in NAMESPACE
+#   no_pods_scheduled    a DaemonSet exists but selects no node (nodeSelector,
+#                        affinity or tolerations exclude every node)
 #   audience_denied      at least one node may not request AUDIENCE
+#   audience_unknown     the access review could not be run (it needs permission
+#                        to create subjectaccessreviews); nodes show "unknown"
 #   rollout_incomplete   the DaemonSet has pods that are not Ready
 #   ready                installed, rolled out, and every node may request AUDIENCE
 #                        (or AUDIENCE was not given: see audience_checked)
@@ -88,12 +93,11 @@ read_issuer() {
 }
 
 read_jwks() {
-  # The path of jwks_uri is served by the API server kubectl already talks
-  # to, whatever host the document names.
+  # Every API server serves its own signing keys at /openid/v1/jwks. The
+  # jwks_uri in the discovery document can name another host (a public issuer
+  # URL on EKS, for example), which kubectl cannot fetch, so the fixed path is
+  # used and jwks_uri is only reported.
   local jwks_path="/openid/v1/jwks"
-  case "${JWKS_URI}" in
-    *://*/*) jwks_path="/${JWKS_URI#*://*/}" ;;
-  esac
   kc_json "get --raw ${jwks_path}" get --raw "${jwks_path}"
   JWKS=${KC_OUT}
   jq -e '.keys | type == "array" and length > 0' >/dev/null 2>&1 <<<"${JWKS}" \
@@ -138,15 +142,22 @@ cmd_check() {
   local node_names
   node_names=$(jq -r '.items[].metadata.name' <<<"${KC_OUT}")
 
-  local nodes="[]" audience_checked=false name answer
+  local nodes="[]" audience_checked=false name answer review
   if [ -n "${AUDIENCE:-}" ]; then
     audience_checked=true
     while IFS= read -r name; do
       [ -n "${name}" ] || continue
-      # can-i exits 1 on "no" and prints warnings about the unknown verb; the
-      # last line of stdout is the answer.
-      answer=$(kc auth can-i request-serviceaccounts-token-audience "${AUDIENCE}" \
-        --as="system:node:${name}" --as-group=system:nodes 2>/dev/null | tail -n 1 || true)
+      # The kubelet's token request is authorized as the node, so ask as the
+      # node. `kubectl auth can-i` reads an audience that contains "/" as
+      # TYPE/NAME and answers "no" for it, so the review is sent directly.
+      review=$(jq -n --arg a "${AUDIENCE}" --arg u "system:node:${name}" '{
+          apiVersion: "authorization.k8s.io/v1", kind: "SubjectAccessReview",
+          spec: {user: $u, groups: ["system:nodes", "system:authenticated"],
+            resourceAttributes: {verb: "request-serviceaccounts-token-audience",
+              group: "", resource: $a}}}')
+      answer=$(kc create -f - -o json 2>/dev/null <<<"${review}" \
+        | jq -r 'if .status.allowed == true then "yes"
+                 elif .status.allowed == false then "no" else "unknown" end' 2>/dev/null || true)
       nodes=$(jq -c --arg n "${name}" --arg a "${answer:-unknown}" \
         '. + [{name: $n, may_request_audience: $a}]' <<<"${nodes}")
     done <<<"${node_names}"
@@ -167,8 +178,12 @@ cmd_check() {
     status=unsupported_version
   elif [ "$(jq 'length' <<<"${ds}")" -eq 0 ]; then
     status=not_installed
-  elif jq -e '[.[] | select(has("may_request_audience")) | .may_request_audience != "yes"] | any' >/dev/null <<<"${nodes}"; then
+  elif jq -e '[.[] | .desired == 0] | any' >/dev/null <<<"${ds}"; then
+    status=no_pods_scheduled
+  elif jq -e '[.[] | .may_request_audience == "no"] | any' >/dev/null <<<"${nodes}"; then
     status=audience_denied
+  elif jq -e '[.[] | .may_request_audience == "unknown"] | any' >/dev/null <<<"${nodes}"; then
+    status=audience_unknown
   elif jq -e '[.[] | .ready < .desired or .updated < .desired] | any' >/dev/null <<<"${ds}"; then
     status=rollout_incomplete
   fi

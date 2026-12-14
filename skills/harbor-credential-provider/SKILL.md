@@ -25,7 +25,7 @@ The docs links carry a version. Pick the one matching the instance from [llms.tx
 
 ## Workflow
 
-1. Inspect first: `scripts/k8s-wif.sh check` reports the Kubernetes version, the cluster issuer, whether each node may request the audience, and the state of an existing install.
+1. Inspect first: `scripts/k8s-wif.sh check` reports the Kubernetes version, the cluster issuer and the state of an existing install. With `AUDIENCE` set it also tests whether each node may request that audience.
 2. Identify the distribution and its profile in [references/distributions.md](references/distributions.md). Stop if it is listed as unsupported.
 3. Agree on one audience string. It has to be identical in three places: the trusted issuer's `audience` in Harbor, `registry.audience` in the chart, and the node audience RBAC the chart creates from it. The registry hostname is the usual choice.
 4. Set up Harbor: a trusted issuer for the cluster and one federated robot per service account. Read [references/harbor-side.md](references/harbor-side.md) to choose between online and manual mode.
@@ -40,7 +40,7 @@ Never ask the user to paste a Harbor password or a raw service account token int
 
 - **Files on the node mean the plugin works.** They do not. The kubelet has to run with `--image-credential-provider-bin-dir` and `--image-credential-provider-config`. Without them pulls fail with `no basic auth credentials` and the plugin is never called. Check the live kubelet, not the drop-in file.
 - **The registry audience belongs in the API server's `--api-audiences`.** It does not, and adding it makes a token meant for Harbor valid as a cluster credential and breaks keyless Flux pulls. The node audience RBAC is what lets the kubelet ask for the audience. If an older guide put it there, take it out.
-- **`kubectl create token --audience=...` proves the kubelet can get a token.** That call is authorized as you. Test as the node with `kubectl auth can-i request-serviceaccounts-token-audience <audience> --as=system:node:<node> --as-group=system:nodes`.
+- **`kubectl create token --audience=...` proves the kubelet can get a token.** That call is authorized as you. Test as the node with `AUDIENCE=<audience> scripts/k8s-wif.sh check`. The docs' `kubectl auth can-i ... --as=system:node:<node>` form works too, except for an audience containing `/`, where it answers `no` wrongly.
 - **`helm uninstall` cleans the nodes.** It removes the DaemonSet and RBAC only. The binary, config and kubelet wiring stay, and the kubelet keeps calling the plugin. Remove the config entry and restart the kubelet before deleting the binary, or pulls fail against a missing file.
 - **A wildcard `sub` rule covers a namespace.** Claim rules are exact. Use one robot per service account, or a rule on `kubernetes.io.namespace` for a whole namespace.
 - **Every distribution page is proven.** Upstream reports an observed pull only on kind and k3d. Treat the rest as untested instructions, run the verification on one node first, and say so to the user.
@@ -50,8 +50,8 @@ Never ask the user to paste a Harbor password or a raw service account token int
 
 ## Verify
 
-1. `kubectl rollout status daemonset/harbor-credential-provider -n kube-system` completes. A pod turns Ready only after its node finished installing.
-2. `scripts/k8s-wif.sh check` answers `ready`. Run `scripts/k8s-wif.sh --help` for its inputs and `status` values.
+1. `kubectl rollout status daemonset -n kube-system -l app.kubernetes.io/name=harbor-credential-provider` completes. A pod turns Ready only after its node finished installing.
+2. `AUDIENCE=<the agreed audience> scripts/k8s-wif.sh check` answers `ready` with `audience_checked: true`. Without `AUDIENCE` the node RBAC test is skipped. Run `scripts/k8s-wif.sh --help` for the inputs and `status` values.
 3. The live kubelet has both flags on every node. Upstream ships `scripts/verify-node-install.sh` for this. It needs the repository checkout and permission to create debug pods on nodes, so ask before running it.
 4. A pod with no `imagePullSecrets`, under a service account a claim rule matches, pulls an image that exists in a private project. Then check the Harbor audit log names the robot.
 5. A pod under a service account with no matching rule is refused.

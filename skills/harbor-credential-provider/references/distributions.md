@@ -29,12 +29,19 @@ Upstream states that a successful pull was observed on kind and on k3d only. Eve
 
 The host paths of each profile are in the chart README's profile table and in its "What stays on a node" table. Read them there. They change between chart releases.
 
-## Requirements that hold everywhere
+## Requirements
 
-- Kubernetes 1.34 or newer for the chart, which declares it as `kubeVersion` and refuses to install below it. On 1.33 the feature gates `KubeletServiceAccountTokenForCredentialProviders` and `ServiceAccountNodeAudienceRestriction` have to be turned on and the binary and config installed by hand. See "Direct Binary" in the [repository README](https://github.com/container-registry/harbor-workload-identity-federation/blob/main/README.md#direct-binary).
+The first applies everywhere. The other two apply to the chart profiles. Talos has its own route in [talos.md](talos.md), with no installer writing to nodes and an RBAC manifest applied by hand.
+
+- Kubernetes 1.34 or newer. The chart declares it as `kubeVersion` and refuses to install below it. On 1.33 the feature gates `KubeletServiceAccountTokenForCredentialProviders` and `ServiceAccountNodeAudienceRestriction` have to be turned on and the binary and config installed by hand. See "Direct Binary" in the [repository README](https://github.com/container-registry/harbor-workload-identity-federation/blob/main/README.md#direct-binary).
 - Nodes the installer can write to and whose kubelet it can restart.
 - A node may request the audience only with the node audience RBAC, which the chart creates unless `nodeAudienceRbac.create` is off.
 
-## Plain HTTP or a port without TLS
+## Plain HTTP, other ports and private CAs
 
-A Harbor on TLS and port 443 needs nothing. Otherwise containerd has to be told on every node, or the pull fails even with a good token. The files differ by distribution (a `hosts.toml` under `/etc/containerd/certs.d/` on kind, `registries.yaml` on k3s and RKE2). Read ["Plain HTTP and non-standard ports"](https://github.com/container-registry/harbor-workload-identity-federation/blob/main/examples/kubernetes/README.md#plain-http-and-non-standard-ports). Keep `<host:port>` identical in the image name, in `registry.host` and in that file.
+A Harbor on port 443 with a certificate the nodes already trust needs nothing. Two other cases need node configuration, or the pull fails even with a good token:
+
+- A certificate from a private or self-signed CA. The container runtime on every node has to trust that CA. The upstream pages do not cover this. Follow the distribution's own documentation for registry CA trust.
+- Plain HTTP, or a port without TLS. containerd has to be told on every node.
+
+For the second case: The files differ by distribution (a `hosts.toml` under `/etc/containerd/certs.d/` on kind, `registries.yaml` on k3s and RKE2). Read ["Plain HTTP and non-standard ports"](https://github.com/container-registry/harbor-workload-identity-federation/blob/main/examples/kubernetes/README.md#plain-http-and-non-standard-ports). Keep `<host:port>` identical in the image name, in `registry.host` and in that file.

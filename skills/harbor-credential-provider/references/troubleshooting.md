@@ -8,7 +8,7 @@ Start with `kubectl describe pod` and read the pull error. Then go through the t
 |---------|---------|-----------|
 | `no basic auth credentials` | The kubelet never called the plugin | Section 1 |
 | `audience not found in pod spec volume` | The node may not request the audience | Section 2 |
-| `401` or `unauthorized` from the registry | The plugin ran, Harbor refused the token | Section 3 |
+| `401 Unauthorized` from the registry | Usually the plugin ran and Harbor refused the token | Rule out section 1 first, the `matchImages` check included, then section 3 |
 | `exec format error` | A binary for the wrong architecture was mounted by hand | Use the chart, or the matching release binary |
 | `ImagePullBackOff` and none of the above | The image or tag may not exist. A missing image looks like a credential failure | Confirm the reference in Harbor |
 | A TLS or protocol error before any authentication | Harbor on plain HTTP or a port without TLS, and containerd was not told | [distributions.md](distributions.md), plain HTTP section |
@@ -34,7 +34,7 @@ kubectl auth can-i request-serviceaccounts-token-audience <audience> \
   --as=system:node:<node-name> --as-group=system:nodes
 ```
 
-Ignore the warnings about an unknown resource type. The last line is the answer, and `scripts/k8s-wif.sh check` runs this for every node. `no` means the node audience RBAC is missing or names another audience. Reinstall the chart with `nodeAudienceRbac.create` left on, or apply the standalone RBAC from the repository.
+Ignore the warnings about an unknown resource type. The last line is the answer. This command misreads an audience that contains `/`, such as a URL, as `TYPE/NAME` and answers `no` even when the RBAC is right. `AUDIENCE=<audience> scripts/k8s-wif.sh check` sends the access review itself, handles any audience, and covers every node. `no` means the node audience RBAC is missing or names another audience. Reinstall the chart with `nodeAudienceRbac.create` left on, or apply the standalone RBAC from the repository.
 
 Do not fix this by adding the audience to the API server's `--api-audiences`.
 
