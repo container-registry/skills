@@ -144,7 +144,7 @@ was not, for example a provider sign-in you could not perform.
 
 ## Related skills
 
-- harbor-deploy-helm and harbor-deploy-compose: values and environment
+- [harbor-deploy-helm](../harbor-deploy-helm/SKILL.md) and [harbor-deploy-compose](../harbor-deploy-compose/SKILL.md): values and environment
   variables set at install time.
 - harbor-robot-accounts: robot accounts, including the prefix and expiry
   defaults in use.
