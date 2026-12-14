@@ -125,7 +125,10 @@ if [ "$all" -eq 1 ]; then
 fi
 
 [ -n "${HARBOR_URL:-}" ] || fail config_error 2 "HARBOR_URL is not set"
-case "$HARBOR_URL" in
+# The scheme is compared in lower case, so HTTPS:// is accepted. bash 3.2 has
+# no ${var,,}, hence tr.
+scheme=$(printf '%s' "${HARBOR_URL%%:*}" | tr '[:upper:]' '[:lower:]')
+case "$scheme://${HARBOR_URL#*://}" in
   https://*) ;;
   http://*)
     [ "${HARBOR_ALLOW_HTTP:-0}" = 1 ] || [ "$anonymous" -eq 1 ] \
