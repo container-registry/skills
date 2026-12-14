@@ -43,7 +43,8 @@ pick the matching page from [llms.txt](https://container-registry.com/llms.txt).
 ## Workflow
 
 The commands below are written for Docker. On a Podman host use
-`podman compose` wherever they say `docker compose`, and pass
+`podman compose` wherever they say `docker compose` and `podman volume ls`
+for `docker volume ls`, and pass
 `--compose-cmd "podman compose"` (and `--cli podman` for the push test) to
 `scripts/verify.sh`.
 
