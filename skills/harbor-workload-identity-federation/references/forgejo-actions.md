@@ -21,6 +21,7 @@ The workflow opts in with `enable-openid-connect: true`, which takes the place o
 RESPONSE=$(curl -sf -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
   "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=harbor.example.com")
 TOKEN=$(echo "$RESPONSE" | sed -n 's/.*"value":"\([^"]*\)".*/\1/p')
+: "${TOKEN:?no token in the response}"
 echo "$TOKEN" | buildah login -u forgejo --password-stdin harbor.example.com
 ```
 

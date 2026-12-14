@@ -16,6 +16,8 @@
 #   HARBOR_USER        a user that may read the trusted issuer and its rules
 #   HARBOR_PASS        its password; sent to curl on stdin, never logged
 #   HARBOR_PROJECT_ID  optional; also search this project's trusted issuers
+#   CURL_CA_BUNDLE     optional; read by curl itself. CA file for a Harbor
+#                      behind a private CA. A personal .curlrc is not read.
 #
 # Requires: bash, jq 1.6 or newer; curl for diagnose.
 #
@@ -112,7 +114,10 @@ API_ERROR=""
 get_json_array() {
   API_RESULT="" API_ERROR=""
   if ! API_RESULT=$(api_get "$1" 2>/dev/null); then
-    API_ERROR="no answer from ${HARBOR_URL}"
+    # The same read-only call once more, for curl's own reason (a TLS or
+    # connection error). It names the host, never the credentials.
+    API_ERROR=$(api_get "$1" 2>&1 >/dev/null | tail -n 1 || true)
+    API_ERROR=${API_ERROR:-"no answer from ${HARBOR_URL}"}
     return 1
   fi
   if jq -e 'type == "array"' >/dev/null 2>&1 <<<"${API_RESULT}"; then

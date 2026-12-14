@@ -23,6 +23,10 @@ CURL_STUB = """#!/usr/bin/env bash
 # read from stdin and the arguments are kept for the tests to inspect.
 cat > "$FIXTURES/curl-config"
 echo "$*" >> "$FIXTURES/curl-args"
+if [ -f "$FIXTURES/tls-failure" ]; then
+  echo "curl: (60) SSL certificate problem: unable to get local issuer certificate" >&2
+  exit 60
+fi
 url="${!#}"
 case "$url" in
   *"/trusted-issuers?q="*) name=project-issuers ;;
@@ -208,6 +212,13 @@ class WifTokenTest(unittest.TestCase):
         out = self.diagnose(make_token())
         self.assertEqual(out["status"], "api_error")
         self.assertEqual(out["detail"], "unauthorized")
+
+    def test_curl_failure_reason_is_reported(self):
+        (self.fixtures / "tls-failure").write_text("")
+        out = self.diagnose(make_token())
+        self.assertEqual(out["status"], "api_error")
+        self.assertIn("SSL certificate problem", out["detail"])
+        self.assertNotIn("not-a-real-password", json.dumps(out))
 
     def test_project_issuer_found(self):
         self.fixture("issuers", [])
