@@ -30,7 +30,7 @@ Applies to Harbor and 8gcr. `/api/v2.0/features`, the default project and the co
 - The auth mode switches only while no users besides `admin` exist. Put deleting users to the user; ping the provider first.
 - `"editable": false` means an environment variable or `CONFIG_OVERWRITE_JSON` locks it. Change it in the deployment.
 - Read-only mode blocks every push, tag and delete. Agree a window and switch it off afterwards.
-- Read `references/gotchas.md` for write-only secrets, OIDC scopes, default project and robot prefix.
+- Read [references/gotchas.md](references/gotchas.md) for write-only secrets, OIDC scopes, default project and robot prefix.
 
 ## Verify
 
