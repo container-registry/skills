@@ -19,7 +19,7 @@ For Harbor and 8gcr via the 8gcr chart `oci://8gears.container-registry.com/8gcr
 
 1. Confirm `kubectl config current-context` with the user. Run `helm list -A`; for an existing release save `helm get values <release> -n <ns> -o yaml` privately.
 2. Set `CHART` to the OCI URL above. Take the version from `helm show chart "$CHART"`, then `helm pull "$CHART" --version <v> --untar` and read its README and matching `example/`.
-3. Decide where PostgreSQL runs (`references/values-map.md`), then write values from [assets/values-minimal.yaml](assets/values-minimal.yaml), or [assets/values-production.yaml](assets/values-production.yaml) for HA with ingress TLS. Passwords go in Secrets the user creates.
+3. Decide where PostgreSQL runs ([references/values-map.md](references/values-map.md)), then write values from [assets/values-minimal.yaml](assets/values-minimal.yaml), or [assets/values-production.yaml](assets/values-production.yaml) for HA with ingress TLS. Passwords go in Secrets the user creates.
 4. Run `scripts/preflight.sh` (see `--help`) and fix every failing check.
 5. Ask the user, then `helm upgrade --install <r> "$CHART" --version <v> -n <ns> --create-namespace -f values.yaml`.
 
