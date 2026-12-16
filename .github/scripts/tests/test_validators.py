@@ -135,7 +135,7 @@ class ValidateSkillsTest(RepoCase):
 
     def test_description_rules(self) -> None:
         cases = {
-            "limit 1024": "Use for x. " + "a" * 1024,
+            "limit 250": "Use for x. " + "a" * 250,
             "must not contain `<` or `>`": "Configure <thing>. Use for widgets.",
             'needs a "Use for ..."': "Configure widgets in Harbor.",
         }
@@ -183,14 +183,14 @@ class ValidateSkillsTest(RepoCase):
         self.assert_error("must start with YAML frontmatter")
 
     def test_line_limit(self) -> None:
-        self.add_skill(body=BODY + "line\n" * 500)
-        self.assert_error("limit 500")
+        self.add_skill(body=BODY + "line\n" * 50)
+        self.assert_error("limit 50")
 
     def test_soft_line_limit_is_a_warning(self) -> None:
-        self.add_skill(body=BODY + "line\n" * 250)
+        self.add_skill(body=BODY + "line\n" * 35)
         report = validate_skills.validate(self.root)
         self.assertEqual(report.errors, [])
-        self.assertTrue(any("Aim for under 200" in m for _, m in report.warnings))
+        self.assertTrue(any("Aim for under 40" in m for _, m in report.warnings))
 
     def test_when_to_use_heading(self) -> None:
         self.add_skill(body=BODY + "\n## When to use this skill\n\nAlways.\n")

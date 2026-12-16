@@ -1,8 +1,14 @@
 # Container Registry skills
 
-[Agent Skills](https://agentskills.io) for [Container Registry](https://container-registry.com/), the Harbor distribution also known as 8gcr and Harbor Next. Each skill tells a coding agent which page of the [Container Registry docs](https://container-registry.com/docs/) to read for a task, which mistakes to avoid, and how to verify the result.
+[Agent Skills](https://agentskills.io) for Harbor and [8gears Container Registry](https://container-registry.com/), the Harbor distribution also known as 8gcr and Harbor Next. Each skill tells a coding agent which page of the [Container Registry docs](https://container-registry.com/docs/) to read for a task, which mistakes to avoid, and how to verify the result.
 
-Most of the guidance also applies to upstream [Harbor](https://goharbor.io/). Skills say where Container Registry differs.
+## Harbor and 8gears Container Registry
+
+The skills cover upstream [Harbor](https://goharbor.io/) and 8gears Container Registry (8gcr). 8gcr is a distribution of Harbor built by Harbor maintainers and contributors at 8gears, with the same API and clients as Harbor. Source, releases, the Helm chart and the compose file live in [container-registry/container-registry](https://github.com/container-registry/container-registry).
+
+8gcr is Apache 2.0, with optional commercial extensions that need a license when enabled, such as Federated Robot Accounts and Package Repositories (beta). Other beta features, such as Model Sync from Hugging Face, are free for the community to test and improve. The repository README marks which features are commercial and which are beta.
+
+Each skill says which product it applies to and where 8gcr differs from Harbor.
 
 ## Installing
 

@@ -5,7 +5,7 @@ Each skill is one folder directly under `skills/`. The folder name is the skill 
 ## Steps
 
 1. Pick a name with the `harbor-` prefix, such as `harbor-replication`. Skills also get installed as bare folders outside the plugin, so the name has to make sense on its own.
-2. Copy [templates/skill.md](../templates/skill.md) to `skills/<name>/SKILL.md` and fill it in. Delete the sections the skill does not need, except Skill feedback: `task fix` generates the file it links, and CI rejects a file in `references/` that `SKILL.md` does not link.
+2. Copy [templates/skill.md](../templates/skill.md) to `skills/<name>/SKILL.md` and fill it in. Delete the sections the skill does not need, except the skill-feedback line: `task fix` generates the file it links, and CI rejects a file in `references/` that `SKILL.md` does not link.
 3. Run `task fix`. It renders `references/skill-feedback.md` from [the template](../templates/skill-feedback.md) and adds a row to the table in the root README. Edit the row text if the generated summary reads badly.
 4. Add `evals/triggers.json` with the queries you used to test the description.
 5. Run `task ci` and fix what it reports.
@@ -32,13 +32,12 @@ CI fails without `SKILL.md` and `references/skill-feedback.md`. It only warns wh
 
 Use `name`, `description` and `license: Apache-2.0`. Add `compatibility` only when the skill needs a specific tool such as `kubectl` or `helm`. Fields that only one agent understands, such as `when_to_use`, are rejected because other agents ignore them or fail on them.
 
-The description decides whether the skill loads, and it is the only part an agent sees before that. Write it in this shape:
+The description decides whether the skill loads, and it is the only part an agent sees before that. Every installed description sits in the agent's context on every turn, so keep it to two sentences and at most 250 characters:
 
-1. A sentence that starts with verbs and names the product. Say "Harbor" and add "Container Registry", "8gcr" or "Harbor Next" where users would type those for this topic.
-2. A sentence that starts with "Use for" or "Use when" and holds the literal terms users type: feature names, CLI commands, config keys, error strings.
-3. A sentence that names the sibling skill for the adjacent task. This keeps skills in the same plugin from competing.
+1. What the skill does, starting with verbs and naming the product. Say "Harbor" and add "8gcr" or "8gears Container Registry" where users would type those for this topic.
+2. "Use when" or "Use for" followed by the literal terms users type: feature names, commands, config keys, error strings.
 
-Put the trigger terms early. Agents shorten long descriptions when many skills are installed.
+Name sibling skills in the body, on the Related line.
 
 ## Docs links
 
@@ -48,11 +47,11 @@ CI accepts a container-registry.com link only when it ends in `/index.md` or is 
 
 ## Body
 
-The template sets the section order: a short introduction, a Documentation table, a Workflow, Gotchas, Verify, Related skills and Skill feedback. Write in the imperative and give the reason for a rule.
+The template sets the section order: a short introduction that names the product and where 8gcr differs, Docs, Workflow, Gotchas, Verify, and the Related and skill-feedback lines. Write in the imperative. Leave out what the agent already does well without being told, and anything a `--help` or the linked page answers.
 
 Do not add a "When to use" section. The body loads after the skill has triggered, so trigger text there is never read in time.
 
-Aim for 30 to 120 lines. CI warns above 200 and fails above 500. Move variant-specific detail to a file in `references/` and say in `SKILL.md` when to read it.
+Keep `SKILL.md` at 50 lines or fewer, frontmatter included. CI warns above 40 and fails above 50. Move detail that only some tasks need to a file in `references/`, and say in `SKILL.md` when to read it.
 
 ## Scripts
 
@@ -74,8 +73,8 @@ Reviewers check these before merging.
 Frontmatter
 
 - [ ] `name` equals the directory name.
-- [ ] The description follows the three-sentence shape above and stays well under 1024 characters.
-- [ ] If another skill covers an adjacent task, the description names it.
+- [ ] The description follows the two-sentence shape above and stays within 250 characters.
+- [ ] If another skill covers an adjacent task, the Related line names it.
 
 Body
 

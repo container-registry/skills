@@ -51,10 +51,12 @@ ALLOWED_KEYS = {
 LICENSE = "Apache-2.0"
 NAME_RE = re.compile(r"^[a-z0-9]+(-[a-z0-9]+)*$")
 NAME_MAX = 64
-DESCRIPTION_MAX = 1024
+# Stricter than the Agent Skills spec (1024 characters, 500 lines): every
+# description loads on every turn, and a short SKILL.md keeps the steps in view.
+DESCRIPTION_MAX = 250
 COMPATIBILITY_MAX = 500
-BODY_HARD_LIMIT = 500
-BODY_SOFT_LIMIT = 200
+BODY_HARD_LIMIT = 50
+BODY_SOFT_LIMIT = 40
 REFERENCE_TOC_LIMIT = 300
 TRIGGER_RE = re.compile(r"\buse (this skill )?(for|when)\b", re.IGNORECASE)
 WHEN_HEADING_RE = re.compile(r"^#{1,6}\s+when to (use|load)\b", re.IGNORECASE)

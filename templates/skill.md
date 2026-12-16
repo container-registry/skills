@@ -1,49 +1,36 @@
 ---
 name: harbor-<topic>
-description: <Verb>, <verb>, or <verb> <the thing> in Harbor or Container Registry (8gcr, Harbor Next). Use for <literal terms users type, such as feature names, CLI commands, config keys, error strings>. Use <sibling-skill> for <the adjacent task this skill does not cover>.
+description: <Verb> or <verb> <the thing> in Harbor or 8gears Container Registry (8gcr). Use when <the terms users type: feature names, commands, config keys, error strings>.
 license: Apache-2.0
 ---
 
 # <Topic> in Harbor
 
-<Two or three sentences: what this feature is and what a finished task looks like.>
-Your knowledge of Harbor may be outdated, and Container Registry ships features
-before upstream Harbor does. Read the matching page below before writing config,
-commands, or API calls. The docs are the source of truth over this skill.
+<One or two sentences: which product this applies to, where 8gcr differs, and what a finished task looks like.>
+The docs below are the source of truth over this skill.
 
-## Documentation
+## Docs
 
-| Task | Docs | Check for |
-|------|------|-----------|
-| <task a user would name> | [<page title>](https://container-registry.com/docs/<version>/<path>/index.md) | <the fields, flags, or limits to read there> |
-| <next task> | [<page title>](https://container-registry.com/docs/<version>/<path>/index.md) | <...> |
-
-For the full page list, read [llms.txt](https://container-registry.com/llms.txt).
+- [<page title>](https://container-registry.com/docs/<version>/<path>/index.md): <what to check there>.
+- [llms.txt](https://container-registry.com/llms.txt): every page, for another version.
 
 ## Workflow
 
-1. Inspect what exists first: <instance version, auth mode, existing config>.
-2. <Step, in the imperative, with the one default approach.>
+1. Inspect what exists: <instance version, existing config>.
+2. <Step, in the imperative, with one default approach.>
 3. <Step.> Ask before any change that affects other users of the instance.
 
 Read [references/<variant>.md](references/<variant>.md) when <condition>.
 
 ## Gotchas
 
-- **<The wrong assumption, stated as a sentence.>** <What actually happens and what to do.> [<Docs page>](https://container-registry.com/docs/<version>/<path>/index.md)
-- **<Next one.>** <...>
-- **<A third. Review asks for at least three, each seen in a test run or a support case.>** <...>
+- <A mistake seen in a test run or a support case, and what to do instead.>
+- <Next one.>
+- <A third.>
 
 ## Verify
 
-<The command or request that proves the result works, and what a pass does not prove.>
-Report what changed, what was checked, and what is still unverified.
+<The check that proves the result, and what a pass does not prove.>
 
-## Related skills
-
-- [harbor-<other>](../harbor-<other>/SKILL.md): <when to switch to it>.
-
-## Skill feedback
-
-If the user reports that this skill gave incorrect or outdated guidance, or is
-missing information, read [references/skill-feedback.md](references/skill-feedback.md).
+Related: [harbor-<other>](../harbor-<other>/SKILL.md) for <the adjacent task>.
+If the user reports wrong or missing guidance, read [references/skill-feedback.md](references/skill-feedback.md).

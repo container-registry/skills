@@ -34,14 +34,14 @@ task secrets   # credential scan, needs gitleaks
 
 | Task | Fails on |
 |------|----------|
-| `validate` | Frontmatter keys outside the Agent Skills spec, a `name` that breaks the naming rules or differs from its directory, a missing `license: Apache-2.0`, a description over 1024 characters or without a "Use for" or "Use when" sentence, a `SKILL.md` over 500 lines, a "When to use" heading in the body, a broken or too deep relative link, an unlinked file in `references/`, a container-registry.com link that does not end in `/index.md` and is not `/llms.txt`, a `skill-feedback.md` that differs from the template, a shell script without the `.sh` suffix, a skill without a README row, a duplicate README row |
+| `validate` | Frontmatter keys outside the Agent Skills spec, a `name` that breaks the naming rules or differs from its directory, a missing `license: Apache-2.0`, a description over 250 characters or without a "Use for" or "Use when" sentence, a `SKILL.md` over 50 lines, a "When to use" heading in the body, a broken or too deep relative link, an unlinked file in `references/`, a container-registry.com link that does not end in `/index.md` and is not `/llms.txt`, a `skill-feedback.md` that differs from the template, a shell script without the `.sh` suffix, a skill without a README row, a duplicate README row |
 | `versions` | A missing `.claude-plugin/marketplace.json`, a manifest whose version differs from `.claude-plugin/plugin.json`, or a pushed tag that is not `v<version>` |
 | `spec` | Anything `gh skill publish --dry-run` rejects |
 | `plugin` | Anything `claude plugin validate . --strict` rejects |
 | `shellcheck` | Any shellcheck finding in a `*.sh` file |
 | `test` | A failing test in `.github/scripts/tests/` or in a skill's `tests/` |
 
-`validate` also prints warnings that do not fail the run: a `SKILL.md` over 200 lines, a reference over 300 lines without a table of contents, a skill without `evals/triggers.json`, and `scripts/` without a test.
+`validate` also prints warnings that do not fail the run: a `SKILL.md` over 40 lines, a reference over 300 lines without a table of contents, a skill without `evals/triggers.json`, and `scripts/` without a test.
 
 ## Commits
 
