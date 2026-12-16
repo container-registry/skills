@@ -30,7 +30,7 @@ compatibility: Needs curl and jq. 8gcr only, with a license for Federated Robot 
 - Claim rules are exact string matches: no wildcards or prefixes; a trailing slash on `iss` or `aud` counts.
 - A claim rule without `robot_id` becomes an issuer rule every token must pass. Confirm the robot exists first.
 - One rule per claim path per robot. Use one robot per identity or a broader claim such as `repository`.
-- Clients get the same error for every rejected token. Use `references/troubleshooting.md`; more traps in [references/gotchas.md](references/gotchas.md).
+- Clients get the same error for every rejected token. Use [references/troubleshooting.md](references/troubleshooting.md); more traps in [references/gotchas.md](references/gotchas.md).
 
 ## Verify
 
