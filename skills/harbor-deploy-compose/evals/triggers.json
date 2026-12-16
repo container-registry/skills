@@ -1,0 +1,22 @@
+[
+  {"query": "set up harbor on a single ubuntu VM with docker compose and a letsencrypt cert", "should_trigger": true},
+  {"query": "I need a local harbor instance to test my CI script against, quickest way with docker", "should_trigger": true},
+  {"query": "8gcr compose: core won't start, says config/secret_key is missing after I pulled the new compose file", "should_trigger": true},
+  {"query": "where is install.sh and harbor.yml in the 8gears container registry repo, how do I install without them", "should_trigger": true},
+  {"query": "run Harbor Next with podman compose on RHEL", "should_trigger": true},
+  {"query": "upgrading our docker compose harbor to the next release, the postgres container changed major version, what do I do first", "should_trigger": true},
+  {"query": "task dev:release:up pulls harbor-core:latest from nowhere, how do I point it at the 8gcr images", "should_trigger": true},
+  {"query": "harbor in docker compose needs to trust our internal CA for the LDAP server", "should_trigger": true},
+  {"query": "change the https port of my compose harbor to 8443, redirect goes to the wrong port", "should_trigger": true},
+  {"query": "what goes into the .env for the 8gcr docker-compose.yaml, which secrets do I have to generate", "should_trigger": true},
+  {"query": "helm install harbor on k3s with traefik ingress", "should_trigger": false},
+  {"query": "write a docker-compose.yml for postgres and redis for my node app", "should_trigger": false},
+  {"query": "docker login to harbor fails with unauthorized in our gitlab pipeline", "should_trigger": false},
+  {"query": "configure OIDC login for harbor with keycloak", "should_trigger": false},
+  {"query": "create a proxy cache project for docker hub in harbor", "should_trigger": false},
+  {"query": "run garbage collection on harbor and see how much space it frees", "should_trigger": false},
+  {"query": "build harbor from source and run the dev environment with task dev:up", "should_trigger": false},
+  {"query": "migrate from the goharbor helm chart to the 8gcr chart", "should_trigger": false},
+  {"query": "podman compose up fails with a cgroup error on my laptop", "should_trigger": false},
+  {"query": "list harbor projects through the REST API", "should_trigger": false}
+]
