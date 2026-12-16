@@ -1,0 +1,35 @@
+# Replace every example.com name. Create these Secrets before installing:
+#   harbor-admin  key HARBOR_ADMIN_PASSWORD
+#   harbor-db     key POSTGRESQL_PASSWORD
+#   harbor-tls    type kubernetes.io/tls, unless cert-manager creates it
+
+externalURL: https://harbor.example.com
+
+existingSecretAdminPassword: harbor-admin
+
+database:
+  host: postgres.example.com
+  username: harbor
+  database: registry
+  sslmode: require
+  existingSecret: harbor-db
+
+ingress:
+  enabled: true
+  # harbor-tls: create it, or add a cert-manager issuer annotation.
+  autoGenCert: false
+  className: ""   # set the IngressClass of the cluster
+  hosts:
+    - host: harbor.example.com
+      paths:
+        - path: /
+          pathType: Prefix
+  tls:
+    - secretName: harbor-tls
+      hosts:
+        - harbor.example.com
+
+registry:
+  persistence:
+    enabled: true
+    size: 10Gi
