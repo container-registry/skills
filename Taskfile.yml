@@ -1,0 +1,87 @@
+version: '3'
+
+vars:
+  SCRIPTS: .github/scripts
+
+tasks:
+  default:
+    desc: List the tasks
+    silent: true
+    cmds:
+      - task --list
+
+  ci:
+    desc: Run every offline check that CI runs on a pull request
+    cmds:
+      - task: validate
+      - task: versions
+      - task: spec
+      - task: plugin
+      - task: shellcheck
+      - task: test
+
+  validate:
+    desc: Check frontmatter, names, line limits, links, feedback copies and the README table
+    cmds:
+      - uv run --quiet --script {{.SCRIPTS}}/validate_skills.py
+
+  fix:
+    desc: Render references/skill-feedback.md for each skill and sync the README table rows
+    cmds:
+      - uv run --quiet --script {{.SCRIPTS}}/validate_skills.py --fix
+
+  versions:
+    desc: Check that manifests and a pushed tag agree with the plugin version
+    vars:
+      BASE: '{{if .GITHUB_BASE_REF}}origin/{{.GITHUB_BASE_REF}}{{end}}'
+    cmds:
+      - python3 {{.SCRIPTS}}/check_versions.py {{if .TAG}}--tag {{.TAG}}{{end}} {{if .BASE}}--base {{.BASE}}{{end}}
+
+  spec:
+    desc: Validate skills against the Agent Skills spec with the GitHub CLI
+    cmds:
+      - |
+        if ls skills/*/SKILL.md >/dev/null 2>&1; then
+          gh skill publish --dry-run
+        else
+          echo "spec: no skills yet, nothing to validate"
+        fi
+
+  plugin:
+    desc: Validate the Claude Code plugin and marketplace manifests
+    cmds:
+      - claude plugin validate . --strict
+
+  shellcheck:
+    desc: Run shellcheck on every shell script in the repository
+    cmds:
+      - |
+        files=$(git ls-files --cached --others --exclude-standard -- '*.sh')
+        if [ -n "$files" ]; then
+          echo "$files" | xargs shellcheck
+        else
+          echo "shellcheck: no shell scripts"
+        fi
+
+  test:
+    desc: Run the validator tests and each skill's offline tests
+    cmds:
+      - uv run --quiet --with pyyaml python -m unittest discover -s {{.SCRIPTS}}/tests -p 'test_*.py'
+      - |
+        for dir in skills/*/tests; do
+          [ -d "$dir" ] || continue
+          echo "test: $dir"
+          python3 -I -m unittest discover -s "$dir" -p 'test_*.py'
+        done
+
+  links:
+    desc: Check external links in skills (needs lychee and network access)
+    cmds:
+      - lychee --config lychee.toml {{.LYCHEE_INPUTS}}
+    vars:
+      LYCHEE_INPUTS: README.md CONTRIBUTING.md skills
+
+  secrets:
+    desc: Scan the git history for credentials (needs gitleaks)
+    cmds:
+      - gitleaks git --redact --no-banner .
