@@ -61,7 +61,7 @@ Agents load a skill when a request matches its description. Each row links to th
 
 | Skill | Useful for |
 |-------|------------|
-| [harbor-configure](skills/harbor-configure/SKILL.md) | Read, change, or troubleshoot the system configuration of a running Harbor (8gcr, 8gears Container Registry) through the API. Use for PUT /api/v2.0/configurations, authentication mode (database, LDAP/AD, OIDC, UAA), OIDC or LDAP setup and ping tests, feature toggles and /features, read-only mode, project creation restriction, default project, token and session lifetime, robot name prefix and expiry defaults, audit log settings, settings locked by CONFIG_OVERWRITE_JSON or environment variables, and "is a feature toggle" errors |
+| [harbor-configure](skills/harbor-configure/SKILL.md) | Read, change, or troubleshoot settings of Harbor or 8gcr (8gears Container Registry) by API. Use for /configurations, feature toggles, auth mode, OIDC, LDAP, Active Directory, read-only mode, project creation, session timeout, CONFIG_OVERWRITE_JSON |
 | [harbor-deploy-compose](skills/harbor-deploy-compose/SKILL.md) | Install, upgrade, or troubleshoot Harbor and 8gcr (8gears Container Registry) on one host with the 8gcr compose file |
 | [harbor-deploy-helm](skills/harbor-deploy-helm/SKILL.md) | Installs, upgrades and troubleshoots Harbor or 8gcr (8gears Container Registry, Harbor Next) on Kubernetes with the 8gcr Helm chart |
 

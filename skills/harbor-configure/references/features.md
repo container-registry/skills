@@ -71,9 +71,12 @@ On an instance without the features API, `scripts/harbor-config.sh features`
 answers `http_error` with status 404. The 2.15 path was not run for this
 skill.
 
-Not every `enable_` key is a toggle. On the test instance
-`enable_project_federated_robot_accounts` was a configuration key returned by
-`get`, and not an entry of `features`.
+Not every `enable_` key is a toggle. On the test instance a configuration
+key named `enable_project_federated_robot_accounts` was returned by `get` and
+was not an entry of `features`. It is a different key from the feature toggle
+`enable_commercial_federated_robot_accounts`, which the Optional Features page
+lists and which changes through `/features`. Do not use one name for the
+other.
 
 Commercial features need a build that contains them and a commercial
 licence. How a licence is obtained or activated is not described in a public
