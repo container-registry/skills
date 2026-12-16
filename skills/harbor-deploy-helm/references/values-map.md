@@ -1,5 +1,8 @@
 # Values map for the 8gcr Harbor chart
 
+Contents: required values, where PostgreSQL runs, how Harbor is exposed,
+storage for images, component settings, other switches.
+
 A short map of where things live in `values.yaml`, so the right section of the
 chart README is found quickly. It is not a copy of the values table. The chart's
 own `values.yaml` and `values.schema.json` decide, and they change between chart
@@ -59,9 +62,10 @@ choosing another. Two at once fail the render with
 `ingress.hosts` empty the Ingress host is taken from `externalURL`.
 
 With `ingress.tls` set and `ingress.autoGenCert` left at its default `true`, the
-chart renders a self-signed Secret named `<release>-ingress-tls`. Set
-`ingress.autoGenCert: false` when the certificate comes from cert-manager or a
-Secret of your own.
+chart renders a self-signed Secret named `<fullname>-ingress-tls`: that is
+`<release>-harbor-ingress-tls`, or `<release>-ingress-tls` when the release name
+already contains `harbor`. Set `ingress.autoGenCert: false` when the certificate
+comes from cert-manager or a Secret of your own.
 
 ## Storage for images
 
@@ -76,6 +80,8 @@ Secret of your own.
 the registry writes to an `emptyDir`. With object storage keep the PVC off.
 `registry.config` takes the distribution `config.yml` schema as is. The README
 section "Registry configuration (YAML passthrough)" has one example per backend.
+For S3 upload memory (`chunksize`, `spooldir`) read the "Helm Chart" section of
+[S3 Storage Backend](https://container-registry.com/docs/2.16/administration-manual/storage-management/s3-storage-backend/index.md).
 
 ## Component settings
 
@@ -102,7 +108,7 @@ seems to have no effect is usually a misspelled key here.
 |---|---|
 | Redis outside the cluster | `valkey.enabled: false` and `externalRedis.*` |
 | Trivy scanner | `trivy.enabled: true`, or the `harbor-scanner-trivy` subchart where the chart version has it |
-| Upstream goharbor images | `image.source: upstream`, `example/upstream-goharbor/` |
+| docker.io/goharbor images instead of the default 8gcr images (`image.source: 8gcr`) | `image.source: upstream`, `example/upstream-goharbor/` |
 | Air-gapped mirror | `global.imageRegistry` |
 | Private CA for S3, OIDC, LDAP, Redis | `externalRedis.tlsOptions.existingCaSecret` |
 | Outbound proxy | `proxy.*` |
