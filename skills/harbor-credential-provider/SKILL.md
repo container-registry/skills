@@ -18,7 +18,7 @@ Applies to 8gcr only: the kubelet (KEP-4412) sends a service account token that 
 ## Workflow
 
 1. Inspect: `scripts/k8s-wif.sh check` reports Kubernetes version, cluster issuer and any existing install (old release name `credential-provider-harbor`).
-2. Find the distribution and profile in `references/distributions.md`. Stop if unsupported. Talos skips the chart: `references/talos.md`.
+2. Find the distribution and profile in [references/distributions.md](references/distributions.md). Stop if unsupported. Talos skips the chart: `references/talos.md`.
 3. Agree on one audience, usually the registry hostname. It must match in the Harbor trusted issuer, `registry.audience`, and the node audience RBAC the chart creates. Create the issuer and one federated robot per service account with `references/harbor-side.md`.
 4. Install with `references/install.md`. It restarts every kubelet at once on a first install, so ask before touching a cluster that serves traffic and offer the staged variant.
 
