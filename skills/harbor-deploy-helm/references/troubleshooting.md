@@ -20,7 +20,7 @@ reaches the cluster.
 | `'anyOf' failed` with `'/harborAdminPassword': minLength: got 0, want 8` | No admin password | Set `existingSecretAdminPassword`, or `harborAdminPassword` with 8 characters or more |
 | `'/externalURL': '...' does not match pattern '^https?://.*$'` | `externalURL` has no scheme | Write the full URL with `https://` |
 | `additional properties '<key>' not allowed` | Unknown top-level key, often a typo or a key from goharbor/harbor-helm | Compare with the chart's `values.yaml`. For upstream keys see `docs/MIGRATION-REFERENCE.md` |
-| `database.host is required. Please set database.host in your values, or set postgresql.enabled=true.` | No database chosen | Pick a path in `values-map.md` |
+| `database.host is required. Please set database.host in your values, or set postgresql.enabled=true.` | No database chosen | Pick a path in [values-map.md](values-map.md) |
 | `Only one expose method can be enabled at a time` | Ingress is on by default and a second method was enabled | Set `ingress.enabled: false` next to `gateway` or `expose.*` |
 | `registry.config.storage defines multiple drivers` | Two keys under `registry.config.storage` | Keep one driver |
 | `autoGenSecrets is false: set <value> to a fixed value` | GitOps mode and a secret is not pinned yet | Pin the named value. The render names one at a time, so repeat until it passes. README "GitOps (Flux / Argo CD)" lists them all |
