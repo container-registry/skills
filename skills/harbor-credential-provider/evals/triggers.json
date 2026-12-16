@@ -1,0 +1,22 @@
+[
+  {"query": "pods on our kubeadm cluster should pull from harbor without imagePullSecrets, using service account tokens", "should_trigger": true},
+  {"query": "install harbor-credential-provider on EKS, which helm values do I need", "should_trigger": true},
+  {"query": "ErrImagePull: no basic auth credentials when pulling from our 8gcr registry after installing the kubelet credential provider", "should_trigger": true},
+  {"query": "kubelet says audience not found in pod spec volume for the harbor image", "should_trigger": true},
+  {"query": "how do I register my k3d cluster's service account issuer in harbor so pods can pull keyless", "should_trigger": true},
+  {"query": "we ran helm uninstall on the harbor credential provider but nodes still call the plugin, how do we clean them", "should_trigger": true},
+  {"query": "set up secretless image pulls from Harbor on Talos Linux", "should_trigger": true},
+  {"query": "does the harbor kubelet plugin work on GKE Autopilot or OpenShift", "should_trigger": true},
+  {"query": "upgrade the credential-provider-harbor helm release to the new chart name", "should_trigger": true},
+  {"query": "KEP-4412 service account token image pulls against container-registry.com harbor on rke2", "should_trigger": true},
+  {"query": "github actions workflow should push to harbor with an OIDC token instead of a robot secret", "should_trigger": false},
+  {"query": "create an imagePullSecret for harbor from a robot account and attach it to the default service account", "should_trigger": false},
+  {"query": "install harbor itself on kubernetes with helm", "should_trigger": false},
+  {"query": "configure the ECR credential provider on self-managed kubelets", "should_trigger": false},
+  {"query": "flux OCIRepository cannot create resource serviceaccounts/token when pulling from harbor", "should_trigger": false},
+  {"query": "containerd registry mirror config to pull docker hub images through a harbor proxy cache", "should_trigger": false},
+  {"query": "harbor robot account claim rule to allow only the main branch of a gitlab project", "should_trigger": false},
+  {"query": "pods cannot pull from GCR on GKE with workload identity", "should_trigger": false},
+  {"query": "set up OIDC login to the harbor UI with our kubernetes dex", "should_trigger": false},
+  {"query": "why is my kubelet not starting after a kubeadm upgrade", "should_trigger": false}
+]
