@@ -25,7 +25,7 @@ body. Everything else here follows the docs and the spec.
 ## Field to key
 
 Matched by the key descriptions in the spec. Check each against
-`config-keys.md` and `scripts/harbor-config.sh get`.
+[config-keys.md](config-keys.md) and `scripts/harbor-config.sh get`.
 
 | Portal field | Key | Notes |
 |---|---|---|

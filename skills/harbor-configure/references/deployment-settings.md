@@ -27,7 +27,7 @@ map to the pages that own the details.
 | Every setting and every toggle is locked | Core runs with `CONFIG_OVERWRITE_JSON` | Edit that JSON in the deployment and restart core |
 | `PUT /configurations` with `default_project_name` answers 403 | `DEFAULT_PROJECT_NAME` is set on core | The deployment |
 | A toggle has `editable: false` and a `locked_by` | The feature's environment variable is set | The deployment |
-| The setting is not a key in `get` and not in `features` | First rule out a misspelt key, a write-only key (`config-keys.md` marks them) and a key this build lacks. What remains is a runtime setting of a component | The deployment, see the table below |
+| The setting is not a key in `get` and not in `features` | First rule out a misspelt key, a write-only key ([config-keys.md](config-keys.md) marks them) and a key this build lacks. What remains is a runtime setting of a component | The deployment, see the table below |
 
 ## Runtime settings by topic
 
