@@ -36,6 +36,11 @@ To install by hand, copy folders from `skills/` into your agent's skill director
 ## Skills
 
 <!-- skills:start -->
+
+| Skill | Useful for |
+|-------|------------|
+| [harbor-deploy-helm](skills/harbor-deploy-helm/SKILL.md) | Installs, upgrades and troubleshoots Harbor or 8gcr (8gears Container Registry, Harbor Next) on Kubernetes with the 8gcr Helm chart |
+
 <!-- skills:end -->
 
 CI fails when this table and the folders under `skills/` disagree.

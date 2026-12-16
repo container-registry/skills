@@ -1,0 +1,22 @@
+[
+  {"query": "install harbor on our k8s cluster with helm, we already have an RDS postgres", "should_trigger": true},
+  {"query": "helm upgrade of 8gcr fails with additional properties 'expose' not allowed, what do I change in values.yaml", "should_trigger": true},
+  {"query": "write me a values file for the 8gears container registry chart with S3 storage and an nginx ingress", "should_trigger": true},
+  {"query": "argo cd keeps restarting all harbor pods on every sync after we moved to the 8gcr chart", "should_trigger": true},
+  {"query": "how do I deploy Harbor Next on OpenShift, pods get rejected by the restricted SCC", "should_trigger": true},
+  {"query": "set up a local harbor on k3d for testing with the oci://8gears.container-registry.com/8gcr/charts/harbor chart", "should_trigger": true},
+  {"query": "we run harbor from the helm chart with postgresql.enabled, is it safe to upgrade the chart to the next version", "should_trigger": true},
+  {"query": "harbor core pod is crashlooping after helm install, database connection refused", "should_trigger": true},
+  {"query": "expose harbor through Gateway API HTTPRoute instead of ingress in the helm values", "should_trigger": true},
+  {"query": "can I use --reuse-values when upgrading the harbor chart from 2.15", "should_trigger": true},
+  {"query": "run harbor with docker compose on a single VM with letsencrypt certs", "should_trigger": false},
+  {"query": "create a robot account in harbor for our gitlab pipeline", "should_trigger": false},
+  {"query": "switch harbor authentication to OIDC with Azure AD", "should_trigger": false},
+  {"query": "write a helm chart for my Go service with a deployment and an ingress", "should_trigger": false},
+  {"query": "helm push my chart to harbor as an OCI artifact", "should_trigger": false},
+  {"query": "list all repositories in a harbor project with curl and paginate", "should_trigger": false},
+  {"query": "set up a replication rule from harbor to ECR", "should_trigger": false},
+  {"query": "translate my goharbor/harbor-helm values.yaml to the 8gcr chart format", "should_trigger": false},
+  {"query": "pods can't pull from harbor, no basic auth credentials, we want to use service account tokens", "should_trigger": false},
+  {"query": "install argo cd with helm on EKS", "should_trigger": false}
+]
