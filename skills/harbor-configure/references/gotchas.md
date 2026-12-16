@@ -10,7 +10,7 @@
 
 - 2.16 and newer: toggles such as `enable_model_sync` go to `PUT /api/v2.0/features/{feature_key}`; `/configurations` answers 400 `<key> is a feature toggle`. 2.15: set them through `/configurations`. See [features.md](features.md).
 - An unknown key sent to `/configurations` answers 200 and stores nothing (8gcr 2.16.1). The script refuses such keys; raw curl does not.
-- A key in neither `get` nor `features` is a write-only secret (`config-keys.md` marks them), a typo, or a deployment setting ([deployment-settings.md](deployment-settings.md)).
+- A key in neither `get` nor `features` is a write-only secret ([config-keys.md](config-keys.md) marks them), a typo, or a deployment setting ([deployment-settings.md](deployment-settings.md)).
 - `CONFIG_OVERWRITE_JSON` makes every setting and toggle read-only. Changing an environment variable needs a core restart: a deployment task.
 - Audit log keys are not read from environment variables. Set them by API or `CONFIG_OVERWRITE_JSON`.
 

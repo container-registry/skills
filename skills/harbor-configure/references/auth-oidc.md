@@ -31,7 +31,7 @@ follows the docs and has not been proven end to end.
 ## Field to key
 
 Portal fields and the keys behind them, matched by spec descriptions. Check
-each against `config-keys.md` and `harbor-config.sh get`.
+each against [config-keys.md](config-keys.md) and `harbor-config.sh get`.
 
 | Portal field | Key | Notes from the docs |
 |---|---|---|
