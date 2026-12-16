@@ -1,0 +1,55 @@
+# Container Registry skills
+
+[Agent Skills](https://agentskills.io) for [Container Registry](https://container-registry.com/), the Harbor distribution also known as 8gcr and Harbor Next. Each skill tells a coding agent which page of the [Container Registry docs](https://container-registry.com/docs/) to read for a task, which mistakes to avoid, and how to verify the result.
+
+Most of the guidance also applies to upstream [Harbor](https://goharbor.io/). Skills say where Container Registry differs.
+
+## Install
+
+Claude Code:
+
+```
+/plugin marketplace add container-registry/skills
+/plugin install container-registry@container-registry
+```
+
+Claude Code 2.1.275 and later can do both with `/plugin install container-registry --marketplace container-registry/skills`. Skills then load when a request matches, or run as `/container-registry:<skill-name>`.
+
+[`npx skills`](https://github.com/vercel-labs/skills) installs into the agent it detects. `-a` picks the agent (`codex`, `cursor`, `opencode`), `-s` picks one skill:
+
+```sh
+npx skills add container-registry/skills
+npx skills add container-registry/skills -a codex -s <skill-name>
+```
+
+The GitHub CLI has [`gh skill`](https://cli.github.com/manual/gh_skill): `gh skill install container-registry/skills`. See `gh skill install --help` for `--agent` values.
+
+To install by hand, copy folders from `skills/` into your agent's skill directory. Use the same path without `~/` for a single project.
+
+| Agent | Skill directory | Docs |
+|-------|-----------------|------|
+| Claude Code | `~/.claude/skills/` | [docs](https://code.claude.com/docs/en/skills) |
+| Codex | `~/.agents/skills/` | [docs](https://developers.openai.com/codex/skills) |
+| Cursor | `~/.agents/skills/` or `~/.cursor/skills/` | [docs](https://cursor.com/docs/skills) |
+| OpenCode | `~/.agents/skills/` or `~/.config/opencode/skills/` | [docs](https://opencode.ai/docs/skills) |
+
+## Skills
+
+<!-- skills:start -->
+<!-- skills:end -->
+
+CI fails when this table and the folders under `skills/` disagree.
+
+## Versions
+
+The plugin version is `version` in [`.claude-plugin/plugin.json`](.claude-plugin/plugin.json). Claude Code delivers an update only when it changes, so merged skills reach plugin users with the next release. `npx skills` and `gh skill` install whatever commit you ask for.
+
+Skills carry no Harbor or chart version numbers. They tell the agent to look the version up.
+
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) and [skills/README.md](skills/README.md). Run `task ci` before opening a pull request.
+
+## License
+
+[Apache-2.0](LICENSE)
