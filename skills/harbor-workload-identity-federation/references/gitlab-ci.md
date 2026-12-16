@@ -37,4 +37,4 @@ Adapt the Docker or BuildKit setup to the runner. The upstream example uses a re
 
 - No `id_tokens` block means no `$ID_TOKEN`, and the login sends an empty password.
 - The `aud` under `id_tokens` must equal the trusted issuer's audience exactly.
-- A self-managed GitLab on a private network or a private CA needs the egress allowlist or `ca_bundle` on the issuer. See `harbor-setup.md`.
+- A self-managed GitLab on a private network or a private CA needs the egress allowlist or `ca_bundle` on the issuer. See [harbor-setup.md](harbor-setup.md).
