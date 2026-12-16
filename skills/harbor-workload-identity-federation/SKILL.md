@@ -23,7 +23,7 @@ compatibility: Needs curl and jq. 8gcr only, with a license for Federated Robot 
 1. Inspect the version, the feature gate and existing trusted issuers. Reuse an issuer with the same URL and audience.
 2. Pipe a real token from the workload to `scripts/wif-token.sh decode` and copy `iss`, `aud` and claim values from its output. Never ask the user to paste a password or token; scripts read them from env and stdin.
 3. Create the gate, trusted issuer, robot and claim rules per `references/harbor-setup.md`. Ask before enabling the gate or creating a system trusted issuer.
-4. Wire the workload: `references/github-actions.md`, `references/gitlab-ci.md`, `references/circleci.md`, `references/forgejo-actions.md` (Codeberg too), `references/spire.md`, `references/flux.md`. Mint the token right before each login.
+4. Wire the workload: `references/github-actions.md`, `references/gitlab-ci.md`, [circleci](references/circleci.md), `references/forgejo-actions.md` (Codeberg too), `references/spire.md`, `references/flux.md`. Mint the token right before each login.
 
 ## Gotchas
 
