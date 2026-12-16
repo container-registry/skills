@@ -1,0 +1,13 @@
+{
+  "$schema": "https://code.claude.com/schemas/marketplace.json",
+  "name": "container-registry",
+  "description": "Agent skills for Container Registry (Harbor Next).",
+  "owner": { "name": "Container Registry", "url": "https://container-registry.com/" },
+  "plugins": [
+    {
+      "name": "container-registry",
+      "source": "./",
+      "description": "Deploy, configure, and operate Harbor and Container Registry."
+    }
+  ]
+}
