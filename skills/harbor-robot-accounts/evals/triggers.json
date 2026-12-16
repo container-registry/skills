@@ -1,0 +1,22 @@
+[
+  {"query": "I need a service account for our GitLab pipeline that can push images to the harbor project team-a and nothing else", "should_trigger": true},
+  {"query": "create a robot account in harbor that can pull from all projects", "should_trigger": true},
+  {"query": "docker login with robot$ci fails with unauthorized even though the secret is right", "should_trigger": true},
+  {"query": "how do I rotate the secret of a harbor robot without breaking deploys", "should_trigger": true},
+  {"query": "what permissions does a robot need to push helm charts to 8gcr", "should_trigger": true},
+  {"query": "our robot account expired over the weekend, how do I extend it via the API", "should_trigger": true},
+  {"query": "make an imagePullSecret for my cluster from a harbor robot account", "should_trigger": true},
+  {"query": "permission escalation not allowed: you do not have repository:push when creating a robot", "should_trigger": true},
+  {"query": "difference between system robot and project robot in 8gears container registry", "should_trigger": true},
+  {"query": "change the robot$ prefix because it breaks our CI variable handling", "should_trigger": true},
+  {"query": "set up GitHub Actions OIDC so the workflow logs in to harbor without storing a secret", "should_trigger": false},
+  {"query": "pods should pull from harbor with their service account token instead of imagePullSecrets", "should_trigger": false},
+  {"query": "add a new human user to harbor and make them project admin", "should_trigger": false},
+  {"query": "configure LDAP authentication for harbor", "should_trigger": false},
+  {"query": "list all artifacts in a repository with the harbor API and paginate", "should_trigger": false},
+  {"query": "create a robot account token for quay.io", "should_trigger": false},
+  {"query": "generate a GitHub personal access token for ghcr.io pushes", "should_trigger": false},
+  {"query": "install harbor with helm on k3s", "should_trigger": false},
+  {"query": "write a robots.txt for my website", "should_trigger": false},
+  {"query": "create an AWS IAM role for ECR pull access", "should_trigger": false}
+]
