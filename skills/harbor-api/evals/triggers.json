@@ -1,0 +1,22 @@
+[
+  {"query": "write a curl script that lists every project in our Harbor, there are about 400", "should_trigger": true},
+  {"query": "which Harbor API endpoint deletes a single tag without removing the image?", "should_trigger": true},
+  {"query": "my script only gets 10 repositories back from /api/v2.0/projects/foo/repositories, where are the rest", "should_trigger": true},
+  {"query": "how do I filter artifacts by tag with the q parameter in harbor", "should_trigger": true},
+  {"query": "getting 422 page_size in query should be less than or equal to 100 from 8gcr", "should_trigger": true},
+  {"query": "generate a python client from the harbor swagger.yaml", "should_trigger": true},
+  {"query": "GET on a repo called team/app/backend returns 404 from the harbor api, the repo exists in the UI", "should_trigger": true},
+  {"query": "find all untagged artifacts in project staging via the registry's REST API (8gears container registry)", "should_trigger": true},
+  {"query": "why does my harbor api call return an empty list with 200 when the project definitely has repos", "should_trigger": true},
+  {"query": "is there a swagger ui or openapi page on our container registry instance", "should_trigger": true},
+  {"query": "switch harbor from database auth to OIDC with Keycloak", "should_trigger": false},
+  {"query": "create a robot account that can only pull from project prod", "should_trigger": false},
+  {"query": "helm upgrade of harbor fails with a schema validation error on values.yaml", "should_trigger": false},
+  {"query": "docker push to harbor returns unauthorized: unauthorized to access repository", "should_trigger": false},
+  {"query": "set up replication from harbor to ECR", "should_trigger": false},
+  {"query": "write a curl script that lists all repositories in my GitHub org", "should_trigger": false},
+  {"query": "how do I paginate the Docker Hub API", "should_trigger": false},
+  {"query": "put harbor into read-only mode before the migration", "should_trigger": false},
+  {"query": "GitHub Actions OIDC login to harbor without a stored secret", "should_trigger": false},
+  {"query": "design a REST API for my inventory service with pagination and filtering", "should_trigger": false}
+]
