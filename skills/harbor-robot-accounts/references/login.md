@@ -83,4 +83,4 @@ and compare it with the length of the real name.
 | `invalid username/password` or 401 at login | Name without prefix or project part, `$` expanded away, robot disabled or expired, secret from before a refresh |
 | `unauthorized to access repository: <repo>, action: push` | The robot lacks `repository:push` for that project, or the path names another project |
 | Push fails while checking or reusing a blob | The robot has `repository:push` without `repository:pull` |
-| Login works, API call answers 403 | Registry permissions do not cover the REST API. See `permissions.md` |
+| Login works, API call answers 403 | Registry permissions do not cover the REST API. See [permissions.md](permissions.md) |
