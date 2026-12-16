@@ -1,0 +1,22 @@
+[
+  {"query": "switch our harbor from local users to OIDC with Keycloak", "should_trigger": true},
+  {"query": "put the registry in read-only mode while we migrate storage, then turn it back", "should_trigger": true},
+  {"query": "PUT /api/v2.0/configurations returns 400 enable_commercial_federated_robot_accounts is a feature toggle", "should_trigger": true},
+  {"query": "only admins should be able to create projects in harbor, how do I set that with curl", "should_trigger": true},
+  {"query": "the auth mode dropdown in harbor is greyed out and I can't change it", "should_trigger": true},
+  {"query": "connect 8gcr to our Active Directory and test the bind before saving", "should_trigger": true},
+  {"query": "turn on model sync in 8gears container registry", "should_trigger": true},
+  {"query": "sessions in the harbor UI expire too fast, raise the timeout", "should_trigger": true},
+  {"query": "I set CONFIG_OVERWRITE_JSON and now nothing in the configuration page can be edited", "should_trigger": true},
+  {"query": "compare the settings of our staging and prod harbor instances", "should_trigger": true},
+  {"query": "helm install harbor with an external postgres and S3 storage", "should_trigger": false},
+  {"query": "create a robot account for the CI pipeline", "should_trigger": false},
+  {"query": "list all repositories in project foo through the harbor API", "should_trigger": false},
+  {"query": "configure a tag retention rule that keeps the last 10 images", "should_trigger": false},
+  {"query": "set up replication from harbor to another registry", "should_trigger": false},
+  {"query": "configure OIDC login for Grafana with Keycloak", "should_trigger": false},
+  {"query": "trusted issuer for GitHub Actions so workflows push to harbor without a secret", "should_trigger": false},
+  {"query": "configure nginx as a reverse proxy in front of harbor", "should_trigger": false},
+  {"query": "harbor core pod is crash looping after the upgrade", "should_trigger": false},
+  {"query": "make a single harbor project public", "should_trigger": false}
+]
