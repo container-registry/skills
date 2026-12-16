@@ -1,6 +1,6 @@
 # GitLab CI
 
-Sources, read 2026-12-14 at commit `68395a9`: [README.md, "GitLab CI Example"](https://github.com/container-registry/harbor-workload-identity-federation/blob/main/README.md#gitlab-ci-example), [examples/gitlab-ci/README.md](https://github.com/container-registry/harbor-workload-identity-federation/blob/main/examples/gitlab-ci/README.md), [.gitlab-ci.yml](https://github.com/container-registry/harbor-workload-identity-federation/blob/main/examples/gitlab-ci/.gitlab-ci.yml). Token claims: [GitLab ID token docs](https://docs.gitlab.com/ci/secrets/id_token_authentication.html).
+Sources, read 2026-12-14 at commit `68395a9`: [README.md, "GitLab CI Example"](https://github.com/container-registry/harbor-workload-identity-federation/blob/main/README.md#gitlab-ci-example), [examples/gitlab-ci/README.md](https://github.com/container-registry/harbor-workload-identity-federation/blob/main/examples/gitlab-ci/README.md), [.gitlab-ci.yml](https://github.com/container-registry/harbor-workload-identity-federation/blob/main/examples/gitlab-ci/.gitlab-ci.yml). Token claims: [GitLab ID token docs](https://docs.gitlab.com/ci/secrets/id_token_authentication/).
 
 ## Harbor side
 

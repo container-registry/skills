@@ -1,6 +1,6 @@
 # GitHub Actions
 
-Sources, read 2026-12-14 at commit `68395a9`: [README.md, "GitHub Actions Example"](https://github.com/container-registry/harbor-workload-identity-federation/blob/main/README.md#github-actions-example), [examples/github-actions/README.md](https://github.com/container-registry/harbor-workload-identity-federation/blob/main/examples/github-actions/README.md), [example_1.yml](https://github.com/container-registry/harbor-workload-identity-federation/blob/main/examples/github-actions/example_1.yml). Token claims: [GitHub OIDC docs](https://docs.github.com/en/actions/deployment/security-hardening-your-deployments/about-security-hardening-with-openid-connect).
+Sources, read 2026-12-14 at commit `68395a9`: [README.md, "GitHub Actions Example"](https://github.com/container-registry/harbor-workload-identity-federation/blob/main/README.md#github-actions-example), [examples/github-actions/README.md](https://github.com/container-registry/harbor-workload-identity-federation/blob/main/examples/github-actions/README.md), [example_1.yml](https://github.com/container-registry/harbor-workload-identity-federation/blob/main/examples/github-actions/example_1.yml). Token claims: [GitHub OIDC docs](https://docs.github.com/en/actions/concepts/security/openid-connect).
 
 ## Harbor side
 
