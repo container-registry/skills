@@ -15,7 +15,7 @@ Applies to Harbor and 8gcr, which share `/api/v2.0`. 8gcr and its commercial ext
 - [swagger.yaml](https://github.com/container-registry/container-registry/blob/main/api/v2.0/swagger.yaml): parameters and bodies by operationId.
 - `references/query-syntax.md`: `q`, `sort`, paging.
 - `references/recipes.md`: tested requests.
-- `references/gotchas.md`: read when a call returns 403, 404, 412 or an unexpected list, or when using OIDC users.
+- [references/gotchas.md](references/gotchas.md): read when a call returns 403, 404, 412 or an unexpected list, or when using OIDC users.
 - [Configure User Authentication](https://container-registry.com/docs/2.16/administration-manual/authentication-management/user-authentication/index.md): which credential works in which auth mode. Other versions: [llms.txt](https://container-registry.com/llms.txt).
 
 ## Workflow
