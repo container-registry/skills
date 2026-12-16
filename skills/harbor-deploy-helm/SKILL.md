@@ -23,7 +23,7 @@ For Harbor and 8gcr via the 8gcr chart `oci://8gears.container-registry.com/8gcr
 4. Run `scripts/preflight.sh` (see `--help`) and fix every failing check.
 5. Ask the user, then `helm upgrade --install <r> "$CHART" --version <v> -n <ns> --create-namespace -f values.yaml`.
 
-Read [references/gotchas.md](references/gotchas.md) before writing values or targeting a non-current context. Read `references/upgrade.md` before upgrading an existing release. Read [references/platforms.md](references/platforms.md) for OpenShift, Rancher/RKE2, k3s/k3d, Nutanix, EKS IRSA, Flux or Argo CD (`autoGenSecrets: false`). Read `references/troubleshooting.md` when a render, install or pod fails.
+Read [references/gotchas.md](references/gotchas.md) before writing values or targeting a non-current context. Read `references/upgrade.md` before upgrading an existing release. Read [references/platforms.md](references/platforms.md) for OpenShift, Rancher/RKE2, k3s/k3d, Nutanix, EKS IRSA, Flux or Argo CD (`autoGenSecrets: false`). Read [references/troubleshooting.md](references/troubleshooting.md) when a render, install or pod fails.
 
 ## Gotchas
 
