@@ -11,7 +11,7 @@ Applies to Harbor and 8gcr, which share `/api/v2.0`. 8gcr and its commercial ext
 
 ## Docs
 
-- `references/endpoints.md`: which operation does a task.
+- [references/endpoints.md](references/endpoints.md): which operation does a task.
 - [swagger.yaml](https://github.com/container-registry/container-registry/blob/main/api/v2.0/swagger.yaml): parameters and bodies by operationId.
 - [references/query-syntax.md](references/query-syntax.md): `q`, `sort`, paging.
 - [references/recipes.md](references/recipes.md): tested requests.
