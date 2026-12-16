@@ -91,7 +91,7 @@ Then verify with a real directory user in a private browser window, with the
   telling anyone it works, and offer robot accounts for automation either
   way.
 - **TLS errors against a directory with a private CA.** Mount the CA into
-  core, see `deployment-settings.md`.
+  core, see [deployment-settings.md](deployment-settings.md).
 - **Group settings left empty while the directory has groups.** The docs
   say these settings cannot be left empty in that case.
 
