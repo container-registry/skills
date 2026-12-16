@@ -23,7 +23,7 @@ The Kubernetes Workloads page states that only kind has been tested end to end o
 | MicroK8s | `microk8s` | [microk8s](https://github.com/container-registry/harbor-workload-identity-federation/blob/main/examples/kubernetes/microk8s/README.md) | Edits the snap's kubelet arguments file. A snap refresh removes the flags, and a rollout restart of the DaemonSet puts them back |
 | Exoscale SKS | `sks` | [sks](https://github.com/container-registry/harbor-workload-identity-federation/blob/main/examples/kubernetes/sks/README.md) | Writes a drop-in that replaces the `ExecStart` from `sks.conf`. Fails the install when that file is missing |
 | Anything else | `custom` | [chart README](https://github.com/container-registry/harbor-workload-identity-federation/blob/main/deploy/helm/harbor-credential-provider/README.md#values) | Requires `credentialProvider.binDir` and `credentialProvider.configPath` |
-| Talos Linux | none | `talos.md` | The chart does not apply. System extension plus machine config |
+| Talos Linux | none | [talos.md](talos.md) | The chart does not apply. System extension plus machine config |
 | OpenShift | none | [openshift](https://github.com/container-registry/harbor-workload-identity-federation/blob/main/examples/kubernetes/openshift/README.md) | Not supported. The page explains what it would take |
 | GKE Autopilot | none | | Not possible. No privileged host access |
 
@@ -31,7 +31,7 @@ The host paths of each profile are in the chart README's profile table and in it
 
 ## Requirements
 
-The first applies everywhere. The other two apply to the chart profiles. Talos has its own route in `talos.md`, with no installer writing to nodes and an RBAC manifest applied by hand.
+The first applies everywhere. The other two apply to the chart profiles. Talos has its own route in [talos.md](talos.md), with no installer writing to nodes and an RBAC manifest applied by hand.
 
 - Kubernetes 1.34 or newer. The chart declares it as `kubeVersion` and refuses to install below it. On 1.33 the feature gates `KubeletServiceAccountTokenForCredentialProviders` and `ServiceAccountNodeAudienceRestriction` have to be turned on and the binary and config installed by hand. See "Direct Binary" in the [repository README](https://github.com/container-registry/harbor-workload-identity-federation/blob/main/README.md#direct-binary).
 - Nodes the installer can write to and whose kubelet it can restart.
