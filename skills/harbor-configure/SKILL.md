@@ -22,7 +22,7 @@ Applies to Harbor and 8gcr. `/api/v2.0/features`, the default project and the co
 2. Read first: `scripts/harbor-config.sh get` and `scripts/harbor-config.sh features` (`--help` lists commands). Do not print raw `GET /configurations`; it can hold secrets.
 3. Locate the key: in `get` it is a configuration key, in `features` a toggle (read `references/features.md`). Find others in `references/config-keys.md`, else read `references/deployment-settings.md`.
 4. Plan with `set KEY=VALUE` or `feature-set KEY true|false`, or `diff file.json` and `set --file file.json`. Without `--apply` nothing is sent.
-5. Show the plan and ask before `--apply`; settings act on every user at once. Before an auth mode switch read `references/auth-oidc.md` or `references/auth-ldap.md`.
+5. Show the plan and ask before `--apply`; settings act on every user at once. Before an auth mode switch read `references/auth-oidc.md` or [references/auth-ldap.md](references/auth-ldap.md).
 
 ## Gotchas
 
