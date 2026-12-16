@@ -1,0 +1,22 @@
+[
+  {"query": "our github actions workflow pushes to harbor with a robot secret stored in repo secrets, can we get rid of the secret and use OIDC instead", "should_trigger": true},
+  {"query": "set up a trusted issuer in harbor for gitlab.com so CI jobs can push images without a password", "should_trigger": true},
+  {"query": "docker login to 8gcr with the gitlab ID_TOKEN returns unauthorized: invalid username/password, what's wrong", "should_trigger": true},
+  {"query": "what claim rule should I write so only the main branch of acme/web can push to our container registry", "should_trigger": true},
+  {"query": "harbor says 409 robot 14 already has claim_path 'sub' when I add a second service account", "should_trigger": true},
+  {"query": "flux OCIRepository against harbor without a secretRef, keyless with a service account token", "should_trigger": true},
+  {"query": "can a SPIRE JWT-SVID be used to log in to Harbor", "should_trigger": true},
+  {"query": "codeberg forgejo actions push to harbor without storing registry credentials", "should_trigger": true},
+  {"query": "POST /api/v2.0/trusted-issuers/validate answers failed to fetch OpenID discovery document", "should_trigger": true},
+  {"query": "enable federated robot accounts on our 8gears container registry and create one for circleci", "should_trigger": true},
+  {"query": "create a harbor robot account with pull access to project foo and give me the docker login command", "should_trigger": false},
+  {"query": "configure harbor to log users in through keycloak OIDC", "should_trigger": false},
+  {"query": "pods on our EKS cluster get no basic auth credentials when pulling from harbor, we installed the kubelet credential provider", "should_trigger": false},
+  {"query": "install harbor on kubernetes with the helm chart and an external postgres", "should_trigger": false},
+  {"query": "set up AWS IAM roles for github actions with OIDC to push to ECR", "should_trigger": false},
+  {"query": "rotate the secret of robot$ci every 30 days with a script", "should_trigger": false},
+  {"query": "replicate images from harbor to ghcr on every push", "should_trigger": false},
+  {"query": "write a kubernetes imagePullSecret for our harbor registry", "should_trigger": false},
+  {"query": "decode this JWT from auth0 and tell me when it expires", "should_trigger": false},
+  {"query": "list all artifacts in a harbor project with curl and paginate", "should_trigger": false}
+]
