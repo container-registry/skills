@@ -13,7 +13,7 @@ Applies to Harbor and 8gcr. `/api/v2.0/features`, the default project and the co
 
 - [System Settings](https://container-registry.com/docs/2.16/administration-manual/other-system-settings/system-settings/index.md): key of each field, defaults, default project rules.
 - [Optional Features](https://container-registry.com/docs/2.16/administration-manual/other-system-settings/optional-features/index.md): feature keys, environment variables, "Effective State and Locks".
-- `references/docs.md`: read for authentication (OIDC, LDAP, UAA), audit log, runtime and session pages.
+- [references/docs.md](references/docs.md): read for authentication (OIDC, LDAP, UAA), audit log, runtime and session pages.
 - [llms.txt](https://container-registry.com/llms.txt): pages for the instance's version (`harbor_version` in `/api/v2.0/systeminfo`).
 
 ## Workflow
