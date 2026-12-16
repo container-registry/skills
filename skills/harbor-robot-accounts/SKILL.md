@@ -19,7 +19,7 @@ Applies to Harbor and 8gcr; 8gcr adds escalation checks on create, update and re
 
 1. Ask what the job does, which projects it touches and how long it runs. Use a project robot for one project; a system robot only across projects. Create a new robot per job.
 2. Have the user export `HARBOR_URL`, `HARBOR_USER`, `HARBOR_PASS` (admin or project admin). Never ask them to paste a password or secret into the chat.
-3. Run `scripts/robot.sh --help`, then `list [--project <name>]`. Pick permissions from `references/permissions.md`; check each against `scripts/robot.sh permissions`.
+3. Run `scripts/robot.sh --help`, then `list [--project <name>]`. Pick permissions from [references/permissions.md](references/permissions.md); check each against `scripts/robot.sh permissions`.
 4. Create with an explicit `--duration` and `--secret-file <path>`. Tell the user to move the secret into the CI store and delete the file. Wire and test the login with [references/login.md](references/login.md).
 5. Ask before `refresh`, `disable` or `delete` on a robot in use.
 
