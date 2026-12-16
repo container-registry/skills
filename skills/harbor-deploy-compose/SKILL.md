@@ -24,7 +24,7 @@ Applies to 8gcr's `deploy/compose` in [container-registry/container-registry](ht
 4. Real install: `scripts/init-compose.sh --dir <checkout>/deploy/compose --fill-secrets` (see `--help`). Have the user set the endpoint, TLS paths and `HARBOR_TAG` in `.env`.
 5. Run `docker compose config --quiet`, then ask before `docker compose up -d`.
 
-Read [references/gotchas.md](references/gotchas.md) on Podman, a non-443 HTTPS port or a failed step, `references/upgrade-postgres.md` before moving an existing install to a newer compose file, and [references/private-ca.md](references/private-ca.md) when Harbor must trust a private CA.
+Read [references/gotchas.md](references/gotchas.md) on Podman, a non-443 HTTPS port or a failed step, [references/upgrade-postgres.md](references/upgrade-postgres.md) before moving an existing install to a newer compose file, and [references/private-ca.md](references/private-ca.md) when Harbor must trust a private CA.
 
 ## Gotchas
 
