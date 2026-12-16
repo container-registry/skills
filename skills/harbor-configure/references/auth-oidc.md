@@ -92,7 +92,7 @@ another window until that works.
   Add the object ID of the group to a project. Group names do not work.
 - **`ping-oidc` answers 400 `failed to verify connection`.** Core cannot
   reach the endpoint or does not trust its certificate. For a private CA see
-  `deployment-settings.md`.
+  [deployment-settings.md](deployment-settings.md).
 
 ## Going back
 
