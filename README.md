@@ -63,7 +63,7 @@ Agents load a skill when a request matches its description. Each row links to th
 |-------|------------|
 | [harbor-api](skills/harbor-api/SKILL.md) | Calls, scripts and debugs the Harbor and 8gcr (8gears Container Registry) REST API v2.0 |
 | [harbor-configure](skills/harbor-configure/SKILL.md) | Read, change, or troubleshoot settings of Harbor or 8gcr (8gears Container Registry) by API. Use for /configurations, feature toggles, auth mode, OIDC, LDAP, Active Directory, read-only mode, project creation, session timeout, CONFIG_OVERWRITE_JSON |
-| [harbor-credential-provider](skills/harbor-credential-provider/SKILL.md) | Install, verify, debug, or remove the harbor-credential-provider kubelet plugin so Kubernetes pods pull images from Harbor or Container Registry (8gcr, 8gears Container Registry) with service account tokens instead of imagePullSecrets |
+| [harbor-credential-provider](skills/harbor-credential-provider/SKILL.md) | Installs, verifies, debugs and removes the harbor-credential-provider kubelet plugin so Kubernetes pods pull from Harbor or 8gcr with service account tokens |
 | [harbor-deploy-compose](skills/harbor-deploy-compose/SKILL.md) | Install, upgrade, or troubleshoot Harbor and 8gcr (8gears Container Registry) on one host with the 8gcr compose file |
 | [harbor-deploy-helm](skills/harbor-deploy-helm/SKILL.md) | Installs, upgrades and troubleshoots Harbor or 8gcr (8gears Container Registry, Harbor Next) on Kubernetes with the 8gcr Helm chart |
 | [harbor-robot-accounts](skills/harbor-robot-accounts/SKILL.md) | Create, scope, rotate and remove robot accounts in Harbor and 8gcr (8gears Container Registry) |

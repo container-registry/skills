@@ -6,7 +6,7 @@ The profile decides where the binary and config go and how the kubelet learns ab
 
 ## Support status
 
-Upstream states that a successful pull was observed on kind and on k3d only. Every other page is written from the distribution's documentation and from what the installer writes. Tell the user which case applies, and verify on one node before a wider rollout.
+The Kubernetes Workloads page states that only kind has been tested end to end on a live cluster. The upstream e2e runs on kind, k3d, k3s, RKE2, MicroK8s and kubeadm check the kubelet wiring only, without pulling from a real Harbor. Every other page is written from the distribution's documentation and from what the installer writes. Tell the user which case applies, and verify on one node before a wider rollout.
 
 ## Table
 
