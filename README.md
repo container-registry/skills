@@ -61,7 +61,7 @@ Agents load a skill when a request matches its description. Each row links to th
 
 | Skill | Useful for |
 |-------|------------|
-| [harbor-deploy-compose](skills/harbor-deploy-compose/SKILL.md) | Install, run, upgrade, or troubleshoot Harbor (8gcr, 8gears Container Registry, Harbor Next) on a single host with Docker Compose or Podman Compose from the 8gcr compose file |
+| [harbor-deploy-compose](skills/harbor-deploy-compose/SKILL.md) | Install, upgrade, or troubleshoot Harbor and 8gcr (8gears Container Registry) on one host with the 8gcr compose file |
 | [harbor-deploy-helm](skills/harbor-deploy-helm/SKILL.md) | Installs, upgrades and troubleshoots Harbor or 8gcr (8gears Container Registry, Harbor Next) on Kubernetes with the 8gcr Helm chart |
 
 <!-- skills:end -->
